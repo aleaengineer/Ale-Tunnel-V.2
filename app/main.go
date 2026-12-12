@@ -30,18 +30,18 @@ func formatIDR(value int) string {
 	return "Rp " + out
 }
 
-// parseUTC mirrors parse_utc().
+// parseUTC parses stored app time (WIB/Asia-Jakarta). Name kept for compatibility.
 func parseUTC(dtStr string) (time.Time, error) {
-	t, err := time.Parse("2006-01-02 15:04:05", dtStr)
+	t, err := time.ParseInLocation("2006-01-02 15:04:05", strings.TrimSpace(dtStr), appLocation)
 	if err != nil {
 		return time.Time{}, err
 	}
-	return t.UTC(), nil
+	return t, nil
 }
 
 // addDaysISO mirrors add_days_iso().
 func addDaysISO(baseStr string, days int) string {
-	now := time.Now().UTC()
+	now := appNow()
 	start := now
 	if baseStr != "" {
 		if base, err := parseUTC(baseStr); err == nil {
@@ -254,7 +254,7 @@ func loginSubmit(w http.ResponseWriter, r *http.Request) {
 		recordLoginAttempt(rateKey, false)
 		// alert failed admin login attempt (if identity matches admin username/email hint)
 		if strings.EqualFold(ident, "admin") || strings.Contains(strings.ToLower(ident), "admin") {
-			sendTelegram(settings, fmt.Sprintf("⚠️ Login admin gagal\nIdentitas: %s\nIP: %s\nWaktu: %s UTC", ident, ip, utcNowISO()))
+			sendTelegram(settings, fmt.Sprintf("⚠️ Login admin gagal\nIdentitas: %s\nIP: %s\nWaktu: %s WIB", ident, ip, utcNowISO()))
 		}
 		redirectWithMsg(w, r, "/login", "", "Username/email atau password salah.")
 		return
@@ -274,7 +274,7 @@ func loginSubmit(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/login/2fa", http.StatusSeeOther)
 			return
 		}
-		sendTelegram(settings, fmt.Sprintf("🔐 Login admin berhasil\nUser: %s\nIP: %s\nWaktu: %s UTC", u.Username, ip, utcNowISO()))
+		sendTelegram(settings, fmt.Sprintf("🔐 Login admin berhasil\nUser: %s\nIP: %s\nWaktu: %s WIB", u.Username, ip, utcNowISO()))
 	}
 	recordLoginAttempt(rateKey, true)
 	setSessionCookie(w, &u)
@@ -371,7 +371,7 @@ func login2FASubmit(w http.ResponseWriter, r *http.Request) {
 	secret := strings.TrimSpace(settings["admin_totp_secret"])
 	if settings["admin_totp_enabled"] != "1" || secret == "" || !verifyTOTP(secret, code) {
 		recordLoginAttempt(rateKey, false)
-		sendTelegram(settings, fmt.Sprintf("⚠️ 2FA admin gagal\nIP: %s\nWaktu: %s UTC", ip, utcNowISO()))
+		sendTelegram(settings, fmt.Sprintf("⚠️ 2FA admin gagal\nIP: %s\nWaktu: %s WIB", ip, utcNowISO()))
 		redirectWithMsg(w,r,"/login/2fa","","Kode 2FA salah."); return
 	}
 	var u User
@@ -382,7 +382,7 @@ func login2FASubmit(w http.ResponseWriter, r *http.Request) {
 	recordLoginAttempt(rateKey, true)
 	http.SetCookie(w, &http.Cookie{Name:"ale_2fa_pending", Value:"", Path:"/", MaxAge:-1, HttpOnly:true, SameSite:http.SameSiteLaxMode})
 	setSessionCookie(w, &u)
-	sendTelegram(settings, fmt.Sprintf("🔐 Login admin berhasil (2FA)\nUser: %s\nIP: %s\nWaktu: %s UTC", u.Username, ip, utcNowISO()))
+	sendTelegram(settings, fmt.Sprintf("🔐 Login admin berhasil (2FA)\nUser: %s\nIP: %s\nWaktu: %s WIB", u.Username, ip, utcNowISO()))
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
 }
 

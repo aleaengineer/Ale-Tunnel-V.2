@@ -183,7 +183,7 @@ func trafficPage(w http.ResponseWriter, r *http.Request) {
 	var out []AccTraffic
 	for _, acc := range accounts {
 		accID := asInt(acc["id"])
-		rows, _ := queryMaps(db, "SELECT rx_bytes, tx_bytes, sampled_at FROM traffic_samples WHERE vpn_account_id = ? AND sampled_at >= ? ORDER BY sampled_at ASC", accID, time.Now().UTC().Add(-7*24*time.Hour).Format("2006-01-02 15:04:05"))
+		rows, _ := queryMaps(db, "SELECT rx_bytes, tx_bytes, sampled_at FROM traffic_samples WHERE vpn_account_id = ? AND sampled_at >= ? ORDER BY sampled_at ASC", accID, appNow().Add(-7*24*time.Hour).Format("2006-01-02 15:04:05"))
 		dayMap := map[string]*DayRow{}
 		var dayOrder []string
 		var prevRX, prevTX int64

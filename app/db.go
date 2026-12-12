@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strings"
 	"os"
 	"database/sql"
 	"fmt"
@@ -48,9 +49,20 @@ var DEFAULT_SETTINGS = []struct {
 	{"turnstile_secret_key", ""},
 }
 
-// utcNowISO returns the current UTC time in "%Y-%m-%d %H:%M:%S".
+var appLocation = time.FixedZone("Asia/Jakarta", 7*3600)
+
+func appNow() time.Time {
+	return time.Now().In(appLocation)
+}
+
+// utcNowISO returns current time in WIB (Asia/Jakarta) formatted as "%Y-%m-%d %H:%M:%S".
+// Name kept for compatibility across codebase.
 func utcNowISO() string {
-	return time.Now().UTC().Format("2006-01-02 15:04:05")
+	return appNow().Format("2006-01-02 15:04:05")
+}
+
+func parseAppTime(s string) (time.Time, error) {
+	return time.ParseInLocation("2006-01-02 15:04:05", strings.TrimSpace(s), appLocation)
 }
 
 // OpenDB opens (or creates) the SQLite database and initializes the schema.

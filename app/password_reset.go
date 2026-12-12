@@ -46,7 +46,7 @@ func forgotPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 		token, errTok := newTokenHex(24)
 		if errTok == nil {
 			tokenHash := sha256Hex(token)
-			expiresAt := time.Now().UTC().Add(30 * time.Minute).Format("2006-01-02 15:04:05")
+			expiresAt := appNow().Add(30 * time.Minute).Format("2006-01-02 15:04:05")
 			_, _ = db.Exec("DELETE FROM password_resets WHERE user_id = ? AND used_at = ''", foundUserID)
 			_, _ = db.Exec("INSERT INTO password_resets (user_id, token_hash, expires_at, used_at, created_at) VALUES (?, ?, ?, '', ?)", foundUserID, tokenHash, expiresAt, utcNowISO())
 			// build absolute-ish URL
@@ -90,7 +90,7 @@ func resetPasswordPage(w http.ResponseWriter, r *http.Request) {
 		var expiresAt string
 		err = db.QueryRow("SELECT id, expires_at FROM password_resets WHERE token_hash = ? AND used_at = ''", sha256Hex(token)).Scan(&id, &expiresAt)
 		if err == nil {
-			if t, e := time.Parse("2006-01-02 15:04:05", expiresAt); e == nil && time.Now().UTC().Before(t) {
+			if t, e := time.Parse("2006-01-02 15:04:05", expiresAt); e == nil && appNow().Before(t) {
 				valid = true
 			} else {
 				errMsg = "Link reset password sudah kadaluarsa."
@@ -126,7 +126,7 @@ func resetPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 		renderResetErr(w, r, token, "Link reset password tidak valid atau sudah digunakan.")
 		return
 	}
-	if t, e := time.Parse("2006-01-02 15:04:05", expiresAt); e != nil || time.Now().UTC().After(t) {
+	if t, e := time.Parse("2006-01-02 15:04:05", expiresAt); e != nil || appNow().After(t) {
 		renderResetErr(w, r, token, "Link reset password sudah kadaluarsa.")
 		return
 	}

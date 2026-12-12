@@ -31,7 +31,7 @@
         {% else %}
           <div style="font-size:14px; color:var(--text); margin-top:10px; font-weight:600;">No. <span class="mono">PF-{{ invoice.row.id }}-{{ invoice.row.created_at|trxdate }}</span></div>
         {% endif %}
-        <div style="font-size:13px; color:var(--muted); margin-top:4px;">Tanggal: {{ invoice.row.created_at }} UTC</div>
+        <div style="font-size:13px; color:var(--muted); margin-top:4px;">Tanggal: {{ invoice.row.created_at }} WIB</div>
       </div>
     </div>
 
@@ -50,7 +50,7 @@
           <div style="display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:4px 0;"><span style="color:var(--muted);">Status</span><span style="color:var(--text); font-weight:700;">{% if invoice.row.status == 'approved' %}LUNAS{% elif invoice.row.status == 'pending' %}MENUNGGU VERIFIKASI{% else %}DITOLAK{% endif %}</span></div>
         {% else %}
           <div style="display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:4px 0;"><span style="color:var(--muted);">Layanan</span><span style="color:var(--text); font-weight:600;">Port Forward</span></div>
-          <div style="display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:4px 0;"><span style="color:var(--muted);">Masa Aktif s/d</span><span style="color:var(--text);" class="mono">{{ invoice.row.expires_at }} UTC</span></div>
+          <div style="display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:4px 0;"><span style="color:var(--muted);">Masa Aktif s/d</span><span style="color:var(--text);" class="mono">{{ invoice.row.expires_at }} WIB</span></div>
           <div style="display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:4px 0;"><span style="color:var(--muted);">Status</span><span style="color:var(--text); font-weight:700;">{% if invoice.row.status == 'active' %}AKTIF{% else %}{{ invoice.row.status|upper }}{% endif %}</span></div>
         {% endif %}
       </div>
@@ -90,7 +90,7 @@
             Akun VPN: {{ invoice.row.account_label }} ({{ invoice.row.ppp_username }})<br>
             VPN IP: <span class="mono">{{ invoice.row.vpn_ip }}</span><br>
             Remote: <span class="mono">{{ settings.server_host }}:{{ invoice.row.public_port }}</span> → <span class="mono">:{{ invoice.row.target_port }}</span><br>
-            Berlaku s/d: <span class="mono">{{ invoice.row.expires_at }} UTC</span>
+            Berlaku s/d: <span class="mono">{{ invoice.row.expires_at }} WIB</span>
           </td>
           <td style="padding:14px 10px; border-bottom:1px solid var(--border); vertical-align:top; text-align:right; font-weight:700; color:var(--text);">{{ invoice.row.price_paid | idr }}</td>
         </tr>

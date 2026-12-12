@@ -263,7 +263,7 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 			db.Exec("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", "admin_totp_enabled", "1")
 			logAudit(db, r, user, "admin_2fa_enable", "admin", fmt.Sprint(user.ID), "2FA enabled")
 			db.Close()
-			sendTelegram(settings, fmt.Sprintf("🔐 2FA admin diaktifkan\nWaktu: %s UTC", utcNowISO()))
+			sendTelegram(settings, fmt.Sprintf("🔐 2FA admin diaktifkan\nWaktu: %s WIB", utcNowISO()))
 			redirectWithMsg(w,r,"/admin/settings","2FA admin berhasil diaktifkan.",""); return
 		case "disable":
 			code := strings.TrimSpace(r.PostFormValue("code"))
@@ -274,7 +274,7 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 			db.Exec("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", "admin_totp_enabled", "0")
 			logAudit(db, r, user, "admin_2fa_disable", "admin", fmt.Sprint(user.ID), "2FA disabled")
 			db.Close()
-			sendTelegram(settings, fmt.Sprintf("⚠️ 2FA admin dinonaktifkan\nWaktu: %s UTC", utcNowISO()))
+			sendTelegram(settings, fmt.Sprintf("⚠️ 2FA admin dinonaktifkan\nWaktu: %s WIB", utcNowISO()))
 			redirectWithMsg(w,r,"/admin/settings","2FA admin dinonaktifkan.",""); return
 		}
 		db.Close(); http.NotFound(w,r); return
@@ -288,7 +288,7 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 		if !telegramEnabled(settings) {
 			redirectWithMsg(w,r,"/admin/settings","","Telegram belum aktif / token/chat ID kosong."); return
 		}
-		sendTelegram(settings, fmt.Sprintf("🔔 Test notifikasi Ale Tunnel\nWaktu: %s UTC\nStatus: Telegram terhubung.", utcNowISO()))
+		sendTelegram(settings, fmt.Sprintf("🔔 Test notifikasi Ale Tunnel\nWaktu: %s WIB\nStatus: Telegram terhubung.", utcNowISO()))
 		db2, _ := OpenDB(); if db2 != nil { logAudit(db2, r, user, "telegram_test", "settings", "telegram", "Test notification sent"); db2.Close() }
 		redirectWithMsg(w,r,"/admin/settings","Test notifikasi Telegram dikirim (cek bot/group).",""); return
 	}

@@ -314,7 +314,7 @@ func createPortForward(w http.ResponseWriter, r *http.Request) {
 	if err != nil { db.Close(); redirectWithMsg(w,r,"/dashboard","","Akun VPN tidak ditemukan."); return }
 	// enforce VPN account expiry / quota
 	if exp := strings.TrimSpace(asStr(acc["expires_at"])); exp != "" {
-		if t, e := parseUTC(exp); e == nil && time.Now().UTC().After(t) {
+		if t, e := parseUTC(exp); e == nil && appNow().After(t) {
 			db.Close(); redirectWithMsg(w,r,"/dashboard","","Akun VPN sudah expired. Perpanjang/ buat akun baru."); return
 		}
 	}
@@ -388,7 +388,7 @@ func portForwardAction(w http.ResponseWriter, r *http.Request) {
 		if syncErr != nil {
 			redirectWithMsg(w,r,"/dashboard","",fmt.Sprintf("Masa aktif diperpanjang, tetapi gagal sync CHR: %v", syncErr)); return
 		}
-		redirectWithMsg(w,r,"/dashboard", fmt.Sprintf("Port :%d diperpanjang sampai %s UTC.", asInt(row["public_port"]), newExp), "")
+		redirectWithMsg(w,r,"/dashboard", fmt.Sprintf("Port :%d diperpanjang sampai %s WIB.", asInt(row["public_port"]), newExp), "")
 	case "toggle-auto-renew":
 		row, err := queryMap(db, "SELECT id, auto_renew FROM port_forwards WHERE id = ? AND user_id = ?", pfID, user.ID)
 		if err != nil { db.Close(); redirectWithMsg(w,r,"/dashboard","","Port forward tidak ditemukan."); return }
@@ -434,7 +434,7 @@ func changePassword(w http.ResponseWriter, r *http.Request) {
 func depositDateCode(createdAt string) string {
 	t, err := time.Parse("2006-01-02 15:04:05", strings.TrimSpace(createdAt))
 	if err != nil {
-		t = time.Now().UTC()
+		t = appNow()
 	}
 	return t.Format("20060102")
 }

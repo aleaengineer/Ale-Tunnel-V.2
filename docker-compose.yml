@@ -7,8 +7,11 @@ services:
       - .env
     ports:
       - "8090:8000"
+    environment:
+      - TZ=Asia/Jakarta
     volumes:
       - /root/ale-tunnel/data:/data
+      - /etc/localtime:/etc/localtime:ro
     networks:
       - mikrotik-chr_default
 

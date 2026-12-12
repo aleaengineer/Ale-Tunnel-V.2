@@ -47,7 +47,7 @@ func processExpirations() error {
 	db, err := OpenDB(); if err != nil { return err }
 	settings, _ := getSettings(db)
 	price := atoiSafe(settings["price_per_port_30d"], 2000)
-	now := time.Now().UTC()
+	now := appNow()
 	nowISO := now.Format("2006-01-02 15:04:05")
 
 	// expire VPN accounts (masa aktif akun)
@@ -81,11 +81,11 @@ func processExpirations() error {
 			portInfo := fmt.Sprintf("Port %s:%s (:%d -> :%d), user %s, akun %s", settings["server_host"], asStr(r["public_port"]), asInt(r["public_port"]), asInt(r["target_port"]), asStr(r["username"]), asStr(r["account_label"]))
 			if hours > 0 && hours <= 72 && hours > 24 {
 				key := fmt.Sprintf("pf-expiring-h3-%d-%s", asInt(r["id"]), asStr(r["expires_at"]))
-				notifyOnce(db, settings, key, fmt.Sprintf("⏳ Port hampir expired (H-3)\n%s\nExpired: %s UTC\nAuto-renew: %s", portInfo, asStr(r["expires_at"]), map[bool]string{true:"ON",false:"OFF"}[asInt(r["auto_renew"])==1]))
+				notifyOnce(db, settings, key, fmt.Sprintf("⏳ Port hampir expired (H-3)\n%s\nExpired: %s WIB\nAuto-renew: %s", portInfo, asStr(r["expires_at"]), map[bool]string{true:"ON",false:"OFF"}[asInt(r["auto_renew"])==1]))
 			}
 			if hours > 0 && hours <= 24 {
 				key := fmt.Sprintf("pf-expiring-h1-%d-%s", asInt(r["id"]), asStr(r["expires_at"]))
-				notifyOnce(db, settings, key, fmt.Sprintf("⚠️ Port hampir expired (H-1)\n%s\nExpired: %s UTC\nAuto-renew: %s", portInfo, asStr(r["expires_at"]), map[bool]string{true:"ON",false:"OFF"}[asInt(r["auto_renew"])==1]))
+				notifyOnce(db, settings, key, fmt.Sprintf("⚠️ Port hampir expired (H-1)\n%s\nExpired: %s WIB\nAuto-renew: %s", portInfo, asStr(r["expires_at"]), map[bool]string{true:"ON",false:"OFF"}[asInt(r["auto_renew"])==1]))
 			}
 		}
 	}
@@ -104,7 +104,7 @@ func processExpirations() error {
 				asInt(row["user_id"]), -price, "Auto-renew port :"+asStr(row["public_port"])+" -> :"+asStr(row["target_port"]), nowISO)
 			_ = syncPortForward(settings, asInt(row["id"]), asInt(row["public_port"]), asStr(row["vpn_ip"]), asInt(row["target_port"]), asStr(row["protocol"]), true)
 			_ = reconcilePppAccount(db, settings, asInt(row["vpn_account_id"]))
-			notifyOnce(db, settings, fmt.Sprintf("pf-autorenew-ok-%d-%s", asInt(row["id"]), newExp), fmt.Sprintf("✅ Auto-renew sukses\n%s\nMasa aktif baru s/d: %s UTC\nBiaya: %s", portInfo, newExp, formatIDR(price)))
+			notifyOnce(db, settings, fmt.Sprintf("pf-autorenew-ok-%d-%s", asInt(row["id"]), newExp), fmt.Sprintf("✅ Auto-renew sukses\n%s\nMasa aktif baru s/d: %s WIB\nBiaya: %s", portInfo, newExp, formatIDR(price)))
 		} else {
 			if asInt(row["auto_renew"]) == 1 && asInt(row["balance"]) < price {
 				notifyOnce(db, settings, fmt.Sprintf("pf-autorenew-fail-%d-%s", asInt(row["id"]), asStr(row["expires_at"])), fmt.Sprintf("❌ Auto-renew gagal (saldo tidak cukup)\n%s\nSaldo: %s | Harga: %s\nPort akan dinonaktifkan.", portInfo, formatIDR(asInt(row["balance"])), formatIDR(price)))
@@ -112,7 +112,7 @@ func processExpirations() error {
 			db.Exec("UPDATE port_forwards SET status = 'expired' WHERE id = ?", asInt(row["id"]))
 			_ = syncPortForward(settings, asInt(row["id"]), asInt(row["public_port"]), asStr(row["vpn_ip"]), asInt(row["target_port"]), asStr(row["protocol"]), false)
 			_ = reconcilePppAccount(db, settings, asInt(row["vpn_account_id"]))
-			notifyOnce(db, settings, fmt.Sprintf("pf-expired-%d-%s", asInt(row["id"]), asStr(row["expires_at"])), fmt.Sprintf("🚫 Port expired / dinonaktifkan\n%s\nExpired: %s UTC", portInfo, asStr(row["expires_at"])))
+			notifyOnce(db, settings, fmt.Sprintf("pf-expired-%d-%s", asInt(row["id"]), asStr(row["expires_at"])), fmt.Sprintf("🚫 Port expired / dinonaktifkan\n%s\nExpired: %s WIB", portInfo, asStr(row["expires_at"])))
 		}
 	}
 	db.Close()
@@ -174,7 +174,7 @@ func sampleTraffic() error {
 	}
 
 	// cleanup old samples (keep 14 days)
-	db.Exec("DELETE FROM traffic_samples WHERE sampled_at < ?", time.Now().UTC().Add(-14*24*time.Hour).Format("2006-01-02 15:04:05"))
+	db.Exec("DELETE FROM traffic_samples WHERE sampled_at < ?", appNow().Add(-14*24*time.Hour).Format("2006-01-02 15:04:05"))
 	db.Close()
 	return nil
 }
@@ -207,9 +207,9 @@ func checkChrOfflineNotification() error {
 		return nil
 	}
 	// cooldown: one alert per hour
-	key := fmt.Sprintf("chr-offline-%s", time.Now().UTC().Format("2006-01-02-15"))
+	key := fmt.Sprintf("chr-offline-%s", appNow().Format("2006-01-02-15"))
 	if errMsg == "" { errMsg = "unknown error" }
-	notifyOnce(db, settings, key, fmt.Sprintf("🔴 CHR offline / tidak bisa dihubungi\nHost: %s\nWaktu cek: %s UTC\nError: %s", settings["chr_host"], utcNowISO(), errMsg))
+	notifyOnce(db, settings, key, fmt.Sprintf("🔴 CHR offline / tidak bisa dihubungi\nHost: %s\nWaktu cek: %s WIB\nError: %s", settings["chr_host"], utcNowISO(), errMsg))
 	db.Close()
 	return nil
 }
