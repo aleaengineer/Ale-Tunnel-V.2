@@ -72,9 +72,10 @@ a { color: inherit; text-decoration: none; }
 code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 
 .container {
+  width: min(1200px, calc(100% - 3rem));
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 1.75rem;
+  padding: 0 1.5rem;
 }
 
 /* Topbar */
@@ -213,7 +214,7 @@ html.dark .brand .logo-light { display: none; }
     height: 32px;
     flex: 0 0 32px;
   }
-  .container { padding: 0 1.1rem; }
+  .container { width: min(1200px, calc(100% - 2.2rem)); padding: 0 1rem; }
   .card { padding: .9rem; }
   .stat-num { font-size: 1.35rem; }
   .hero h1 { font-size: 1.9rem; }
@@ -482,7 +483,7 @@ th {
 /* mobile overflow safety */
 html, body { overflow-x: hidden; width: 100%; max-width: 100%; }
 main { min-width: 0; }
-.container { max-width: 100%; overflow-x: clip; }
+.container { max-width: 1200px; overflow-x: clip; }
 .card { max-width: 100%; overflow: hidden; }
 .grid, .grid-2, .grid-3, .grid-4, .flex { min-width: 0; }
 .flex > * { min-width: 0; }
@@ -492,7 +493,7 @@ pre { white-space: pre-wrap; word-break: break-word; overflow-x: auto; max-width
 .mono { overflow-wrap: anywhere; word-break: break-word; }
 input, select, textarea, button { max-width: 100%; }
 @media (max-width: 640px) {
-  .container { width: 100%; padding: 0 1.25rem; }
+  .container { width: min(1200px, calc(100% - 2.2rem)); padding: 0 1rem; }
   .card { padding: .9rem; }
   table { font-size: 0.8rem; }
   th, td { padding: 0.6rem 0.5rem; }
