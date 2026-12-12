@@ -1,0 +1,17 @@
+services:
+  ale-tunnel:
+    build: .
+    container_name: ale-tunnel-go
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8090:8000"
+    volumes:
+      - /root/ale-tunnel/data:/data
+    networks:
+      - mikrotik-chr_default
+
+networks:
+  mikrotik-chr_default:
+    external: true

@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:2rem;">
+  <div class="flex justify-between items-center wrap gap-2 mb-4">
+    <div>
+      <h2 style="margin:0;">Dashboard Pelanggan</h2>
+      <div class="text-sm text-muted">Halo, <strong>{{ user.full_name }}</strong> (@{{ user.username }})</div>
+    </div>
+    <div class="flex items-center gap-2">
+      {% if chr_online %}
+        <span class="badge badge-green">CHR RouterOS: Terhubung</span>
+      {% else %}
+        <span class="badge badge-red">CHR RouterOS: Offline</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+  {% if err %}<div class="alert alert-error">{{ err }}</div>{% endif %}
+
+  <!-- Stats -->
+  <div class="grid grid-4">
+    <div class="glass card">
+      <div class="text-xs text-muted">Saldo Akun</div>
+      <div class="stat-num text-primary mt-1">{{ user.balance | idr }}</div>
+    </div>
+    <div class="glass card">
+      <div class="text-xs text-muted">Akun VPN Tunnel</div>
+      <div class="stat-num mt-1">{{ accounts | length }}</div>
+    </div>
+    <div class="glass card">
+      <div class="text-xs text-muted">Port Remote</div>
+      <div class="stat-num mt-1">{{ forwards | length }}</div>
+    </div>
+    <div class="glass card">
+      <div class="text-xs text-muted">Tarif per Port (30 Hari)</div>
+      <div class="stat-num mt-1">{{ price | idr }}</div>
+    </div>
+  </div>
+
+  {% if trial_enabled and not trial_used and not has_active_service %}
+  <div class="glass card mt-6" style="border-color: rgba(0,240,255,0.25);">
+    <div class="flex justify-between items-center wrap gap-2">
+      <div>
+        <h3 style="margin:0 0 0.25rem;">Trial Gratis</h3>
+        <p class="text-xs text-muted">Coba layanan VPN remote gratis 1x (Winbox 8291, {{ trial_days }} hari). Tanpa potong saldo.</p>
+      </div>
+      <form method="post" action="/trial/claim" class="flex gap-2 wrap items-end">
+        <div>
+          <label class="text-xs text-muted">Nama Perangkat</label>
+          <input type="text" name="label" placeholder="MikroTik Trial" style="padding:0.45rem 0.6rem;">
+        </div>
+        <div>
+          <label class="text-xs text-muted">Protokol</label>
+          <select name="protocol" style="padding:0.45rem 0.6rem;">
+            <option value="l2tp">L2TP/IPsec</option>
+            <option value="sstp">SSTP</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" style="width:auto; align-self:flex-end;">Klaim Trial</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- VPN Accounts & Scripts -->
+  <div class="glass card mt-6">
+    <h3 style="margin:0 0 0.35rem;">Wizard Setup MikroTik</h3>
+    <p class="text-xs text-muted">Ikuti langkah ini agar VPN langsung connect.</p>
+    <div class="grid grid-3 mt-3">
+      <div class="script-box">
+        <div style="font-weight:700; margin-bottom:.35rem;">1. Pilih Protokol</div>
+        <div class="text-xs text-muted">Gunakan <strong>L2TP/IPsec</strong> (umum) atau <strong>SSTP</strong> (jika UDP diblok ISP). Pastikan akun VPN sudah dibuat.</div>
+      </div>
+      <div class="script-box">
+        <div style="font-weight:700; margin-bottom:.35rem;">2. Jalankan Script</div>
+        <div class="text-xs text-muted">Buka MikroTik → <strong>New Terminal</strong> → paste script di bawah (sesuai protokol). Untuk RouterOS v6/v7 script ini sama.</div>
+      </div>
+      <div class="script-box">
+        <div style="font-weight:700; margin-bottom:.35rem;">3. Cek Koneksi</div>
+        <div class="text-xs text-muted">Pastikan interface VPN status <strong>R (running)</strong>. Lalu akses remote via <code class="mono">{{ settings.server_host }}:PORT</code>.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass card mt-6">
+    <h3 style="margin:0 0 0.35rem;">Akun VPN &amp; Skrip MikroTik</h3>
+    <div class="mt-3" style="padding:1rem; border:1px solid var(--border); border-radius:14px; background:linear-gradient(180deg, rgba(0,240,255,0.05), rgba(255,255,255,0.01));">
+      <div class="flex justify-between items-center wrap gap-2 mb-3">
+        <div>
+          <div style="font-weight:700;">Wizard Setup MikroTik</div>
+          <div class="text-xs text-muted">Ikuti langkah ini agar VPN langsung connect.</div>
+        </div>
+        <span class="badge badge-green">Cepat &amp; Mudah</span>
+      </div>
+      <div class="grid grid-4" style="gap:0.85rem;">
+        <div style="padding:0.9rem; border:1px solid var(--border); border-radius:12px; background:var(--bg-soft);">
+          <div style="width:30px;height:30px;border-radius:9px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:0.6rem;">1</div>
+          <div style="font-weight:600; font-size:0.9rem;">Login MikroTik</div>
+          <div class="text-xs text-muted mt-1">Masuk via Winbox/WebFig lalu buka menu <strong>New Terminal</strong>.</div>
+        </div>
+        <div style="padding:0.9rem; border:1px solid var(--border); border-radius:12px; background:var(--bg-soft);">
+          <div style="width:30px;height:30px;border-radius:9px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:0.6rem;">2</div>
+          <div style="font-weight:600; font-size:0.9rem;">Paste Script</div>
+          <div class="text-xs text-muted mt-1">Salin script sesuai protokol akun (L2TP/SSTP), lalu paste di terminal.</div>
+        </div>
+        <div style="padding:0.9rem; border:1px solid var(--border); border-radius:12px; background:var(--bg-soft);">
+          <div style="width:30px;height:30px;border-radius:9px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:0.6rem;">3</div>
+          <div style="font-weight:600; font-size:0.9rem;">Cek Status R</div>
+          <div class="text-xs text-muted mt-1">Pastikan interface VPN <strong>R (running)</strong>. Jika belum, cek internet/jam/port.</div>
+        </div>
+        <div style="padding:0.9rem; border:1px solid var(--border); border-radius:12px; background:var(--bg-soft);">
+          <div style="width:30px;height:30px;border-radius:9px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:0.6rem;">4</div>
+          <div style="font-weight:600; font-size:0.9rem;">Remote Pakai Port</div>
+          <div class="text-xs text-muted mt-1">Setelah connect, pakai <strong>Alamat Akses Remote</strong> dari tabel port forwarding.</div>
+        </div>
+      </div>
+      <div class="text-xs text-muted mt-3" style="padding:0.7rem 0.85rem; border:1px dashed var(--border); border-radius:10px;">
+        <strong>Tips:</strong> Script ini umum untuk RouterOS v6/v7. L2TP butuh IPsec secret: <code class="mono">{{ settings.l2tp_ipsec_secret }}</code>. SSTP pakai TCP {{ settings.sstp_port }}.
+      </div>
+    </div>
+
+    {% if not accounts %}
+      <p class="text-sm text-muted mt-3">Belum ada akun VPN. Buat akun pertama Anda di formulir sebelah kiri atas.</p>
+    {% else %}
+      <div class="grid mt-4">
+        {% for acc in accounts %}
+          <div class="glass card" style="padding:1rem;">
+            <div class="flex justify-between items-center wrap gap-2">
+              <div class="flex items-center gap-2 wrap">
+                <strong>{{ acc.label }}</strong>
+                {% if acc.is_online %}
+                  <span class="badge badge-green">ONLINE ({{ acc.uptime }})</span>
+                {% else %}
+                  <span class="badge badge-muted">OFFLINE</span>
+                {% endif %}
+                <span class="badge badge-muted mono">IP Tunnel: {{ acc.vpn_ip }}</span>
+                <span class="badge badge-muted mono">User: {{ acc.ppp_username }}</span>
+                <span class="badge badge-muted mono">Pass: {{ acc.ppp_password }}</span>
+              </div>
+              <div class="flex gap-2 wrap items-center">
+                <details>
+                  <summary class="btn btn-outline btn-sm" style="cursor:pointer; user-select:none;">Reset Password</summary>
+                  <form method="post" action="/vpn-accounts/{{ acc.id }}/reset-password" class="flex gap-2 items-center mt-2 wrap">
+                    <input type="text" name="new_ppp_password" placeholder="Password baru (kosong = auto)" minlength="4" maxlength="64" style="padding:0.35rem 0.6rem; min-width:180px;">
+                    <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+                  </form>
+                </details>
+                <form method="post" action="/vpn-accounts/{{ acc.id }}/delete" onsubmit="return confirm('Hapus akun VPN ini beserta semua port forward-nya?');">
+                  <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="grid {% if acc.protocol == 'any' %}grid-2{% endif %} mt-3">
+              {% if acc.protocol == 'l2tp' or acc.protocol == 'any' %}
+              <div>
+                <div class="flex justify-between items-center mb-1">
+                  <span class="text-xs text-muted"><strong>Skrip L2TP / IPsec</strong> (Port {{ settings.l2tp_port }}/500/4500 UDP)</span>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="copyText('l2tp-{{ acc.id }}', this)">Salin</button>
+                </div>
+                <pre id="l2tp-{{ acc.id }}" class="script-box mono">{{ acc.scripts.l2tp }}</pre>
+              </div>
+              {% endif %}
+              {% if acc.protocol == 'sstp' or acc.protocol == 'any' %}
+              <div>
+                <div class="flex justify-between items-center mb-1">
+                  <span class="text-xs text-muted"><strong>Skrip SSTP</strong> (Port {{ settings.sstp_port }} TCP)</span>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="copyText('sstp-{{ acc.id }}', this)">Salin</button>
+                </div>
+                <pre id="sstp-{{ acc.id }}" class="script-box mono">{{ acc.scripts.sstp }}</pre>
+              </div>
+              {% endif %}
+            </div>
+
+            <details class="mt-3">
+              <summary class="btn btn-outline btn-sm" style="display:inline-flex; cursor:pointer; user-select:none;">+ Tambah Port untuk Akun Ini</summary>
+              <form method="post" action="/port-forwards" class="mt-3" style="padding-top:0.75rem; border-top:1px solid var(--border);">
+                <input type="hidden" name="vpn_account_id" value="{{ acc.id }}">
+                <div class="grid grid-2" style="gap:0.75rem;">
+                  <div class="form-group" style="margin:0;">
+                    <label>Jenis Port / Layanan</label>
+                    <select name="service_preset" onchange="onPresetChange(this)">
+                      {% for p in presets %}<option value="{{ p.value }}">{{ p.label }}</option>{% endfor %}
+                      <option value="custom">Custom (isi manual)</option>
+                    </select>
+                  </div>
+                  <div class="form-group" style="margin:0;">
+                    <label>Nama Layanan (opsional)</label>
+                    <input type="text" name="service_name" placeholder="misal: Winbox Kantor">
+                  </div>
+                </div>
+                <div class="custom-port-fields mt-2" style="display:none;">
+                  <div class="form-group" style="margin:0; max-width:260px;">
+                    <label>Port Tujuan di MikroTik</label>
+                    <input type="number" name="custom_target_port" min="1" max="65535" placeholder="contoh: 8080">
+                  </div>
+                </div>
+                <div class="flex justify-between items-center wrap gap-2 mt-3">
+                  <label class="flex items-center gap-2 text-xs text-muted" style="cursor:pointer;">
+                    <input type="checkbox" name="auto_renew" style="width:auto;"> Auto perpanjang
+                  </label>
+                  <button type="submit" class="btn btn-primary btn-sm">Tambah Port ({{ price | idr }})</button>
+                </div>
+              </form>
+            </details>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Port Forwards Table -->
+  <div class="glass card mt-6">
+    <h3 style="margin:0 0 0.35rem;">Daftar Port Remote Aktif</h3>
+    <p class="text-xs text-muted">Gunakan alamat akses di bawah di Winbox / API / Browser untuk meremote perangkat Anda.</p>
+
+    <div class="table-wrap mt-3">
+      <table>
+        <thead>
+          <tr>
+            <th>Perangkat</th>
+            <th>Layanan</th>
+            <th>Alamat Akses Remote</th>
+            <th>Port Tujuan Lokal</th>
+            <th>Status &amp; Expired (UTC)</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if not forwards %}
+            <tr><td colspan="6" class="text-muted">Belum ada port forward.</td></tr>
+          {% endif %}
+          {% for pf in forwards %}
+            <tr>
+              <td>
+                <strong>{{ pf.account_label }}</strong><br>
+                <span class="text-xs text-muted mono">{{ pf.vpn_ip }}</span>
+              </td>
+              <td>{{ pf.service_name }}</td>
+              <td>
+                <div class="flex items-center gap-2">
+                  <code id="addr-{{ pf.id }}" class="mono text-primary">{{ settings.server_host }}:{{ pf.public_port }}</code>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="copyText('addr-{{ pf.id }}', this)">Salin</button>
+                </div>
+              </td>
+              <td>
+                <form method="post" action="/port-forwards/{{ pf.id }}/target" class="flex items-center gap-2" style="max-width:165px;">
+                  <input type="number" name="target_port" value="{{ pf.target_port }}" min="1" max="65535" style="padding:0.35rem 0.5rem;">
+                  <button type="submit" class="btn btn-outline btn-sm">Ubah</button>
+                </form>
+              </td>
+              <td>
+                {% if pf.status == 'active' %}
+                  <span class="badge badge-green">Aktif</span>
+                {% else %}
+                  <span class="badge badge-red">{{ pf.status }}</span>
+                {% endif %}
+                <div class="text-xs text-muted mono mt-1">{{ pf.expires_at }}</div>
+              </td>
+              <td>
+                <div class="flex gap-2 wrap">
+                  <form method="post" action="/port-forwards/{{ pf.id }}/renew">
+                    <button type="submit" class="btn btn-primary btn-sm">+30 Hari</button>
+                  </form>
+                  <form method="post" action="/port-forwards/{{ pf.id }}/toggle-auto-renew">
+                    <button type="submit" class="btn btn-outline btn-sm">
+                      Auto: {{ 'ON' if pf.auto_renew else 'OFF' }}
+                    </button>
+                  </form>
+                  <form method="post" action="/port-forwards/{{ pf.id }}/delete" onsubmit="return confirm('Hapus port remote ini?');">
+                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Deposits & Transactions -->
+  <div class="grid grid-2 mt-6">
+    <div class="glass card">
+      <h3 style="margin:0 0 0.5rem;">Riwayat Top-Up Manual</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tanggal</th><th>Nominal</th><th>Metode / Pengirim</th><th>Status</th></tr></thead>
+          <tbody>
+            {% if not deposits %}<tr><td colspan="4" class="text-muted">Belum ada pengajuan top-up.</td></tr>{% endif %}
+            {% for d in deposits %}
+              <tr>
+                <td class="text-xs mono">{{ d.created_at }}</td>
+                <td><strong>{{ d.amount | idr }}</strong></td>
+                <td class="text-xs">{{ d.payment_method }}<br>{{ d.sender_name }}{% if d.admin_note %}<br><span class="text-muted">Admin: {{ d.admin_note }}</span>{% endif %}</td>
+                <td>
+                  {% if d.status == 'approved' %}<span class="badge badge-green">Disetujui</span>
+                  {% elif d.status == 'rejected' %}<span class="badge badge-red">Ditolak</span>
+                  {% else %}<span class="badge badge-warn">Menunggu Verifikasi</span>{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="glass card">
+      <h3 style="margin:0 0 0.5rem;">Mutasi Saldo &amp; Keamanan Akun</h3>
+      <div class="table-wrap" style="max-height:240px; overflow-y:auto;">
+        <table>
+          <thead><tr><th>Waktu</th><th>Keterangan</th><th>Nominal</th></tr></thead>
+          <tbody>
+            {% if not txs %}<tr><td colspan="3" class="text-muted">Belum ada transaksi.</td></tr>{% endif %}
+            {% for t in txs %}
+              <tr>
+                <td class="text-xs mono">{{ t.created_at }}</td>
+                <td class="text-xs">{{ t.description }}</td>
+                <td class="mono text-xs {% if t.amount >= 0 %}text-primary{% endif %}">
+                  {{ '+' if t.amount >= 0 else '' }}{{ t.amount | idr }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <form method="post" action="/account/password" class="mt-4" style="border-top:1px solid var(--border); padding-top:1rem;">
+        <div class="text-xs text-muted mb-2"><strong>Ubah Password Akun Panel</strong></div>
+        <div class="grid grid-2">
+          <input type="password" name="current_password" required placeholder="Password lama">
+          <input type="password" name="new_password" required minlength="6" placeholder="Password baru (min 6)">
+        </div>
+        <button type="submit" class="btn btn-outline btn-sm mt-2">Simpan Password Baru</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

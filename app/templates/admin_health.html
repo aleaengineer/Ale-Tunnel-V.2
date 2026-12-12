@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block title %}Health CHR — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:2rem;">
+  <div class="flex justify-between items-center wrap gap-2 mb-4">
+    <div>
+      <h2 style="margin:0;">Health CHR</h2>
+      <div class="text-sm text-muted">Monitoring status dan resource MikroTik CHR.</div>
+    </div>
+    <div class="flex gap-2 wrap">
+      <a href="/admin/health" class="btn btn-outline btn-sm">Refresh</a>
+      <a href="/admin" class="btn btn-outline btn-sm">← Kembali ke Admin</a>
+    </div>
+  </div>
+
+  {% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+  {% if err %}<div class="alert alert-error">{{ err }}</div>{% endif %}
+
+  {% if not health.online %}
+    <div class="glass card">
+      <span class="badge badge-red">CHR Offline / Tidak Terjangkau</span>
+      <p class="text-sm text-muted mt-3">Tidak bisa mengambil data health dari CHR.</p>
+      {% if health.error %}<p class="text-xs text-muted mono mt-2">{{ health.error }}</p>{% endif %}
+    </div>
+  {% else %}
+
+  <style>
+    .health-hero { display:grid; grid-template-columns: 1.2fr 1fr; gap:1.25rem; }
+    .metric-grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:1rem; }
+    .metric-box { background: rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:12px; padding:1rem; min-width:0; }
+    .metric-label { font-size:.75rem; color:var(--text-muted); margin-bottom:.35rem; }
+    .metric-value { font-size:1.5rem; font-weight:700; letter-spacing:-.02em; }
+    .metric-sub { font-size:.75rem; color:var(--text-muted); margin-top:.35rem; }
+    .bar-track { height:8px; background:rgba(255,255,255,0.06); border-radius:999px; overflow:hidden; margin-top:.7rem; }
+    .bar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg, var(--primary), #8b5cf6); width:0%; transition:width .7s ease; }
+    .bar-fill.warn { background:linear-gradient(90deg, #fbbf24, #f59e0b); }
+    .bar-fill.danger { background:linear-gradient(90deg, #fb7185, #dc2626); }
+    .traffic-panel { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1rem; }
+    .traffic-box { position:relative; overflow:hidden; border-radius:14px; padding:1rem; border:1px solid var(--border); background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); min-width:0; }
+    .traffic-box.rx { box-shadow: inset 0 0 0 1px rgba(0,240,255,.08); }
+    .traffic-box.tx { box-shadow: inset 0 0 0 1px rgba(139,92,246,.10); }
+    .traffic-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
+    .traffic-name { display:flex; align-items:center; gap:.6rem; font-weight:700; }
+    .traffic-dot { width:10px; height:10px; border-radius:50%; background:var(--primary); box-shadow:0 0 0 6px rgba(0,240,255,.08); animation:pulseDot 1.6s infinite; }
+    .traffic-dot.tx { background:#a78bfa; box-shadow:0 0 0 6px rgba(167,139,250,.10); animation-delay:.4s; }
+    .traffic-rate { font-size:1.35rem; font-weight:700; margin-top:.65rem; letter-spacing:-.02em; }
+    .traffic-total { font-size:.76rem; color:var(--text-muted); margin-top:.25rem; }
+    .traffic-bars { display:flex; align-items:flex-end; gap:4px; height:44px; margin-top:.9rem; }
+    .traffic-bars span { flex:1; min-width:0; border-radius:4px 4px 0 0; background:linear-gradient(180deg, rgba(0,240,255,.9), rgba(0,240,255,.15)); animation:barDance 1.1s ease-in-out infinite; opacity:.85; }
+    .traffic-box.tx .traffic-bars span { background:linear-gradient(180deg, rgba(167,139,250,.95), rgba(167,139,250,.15)); }
+    .traffic-bars span:nth-child(2){animation-delay:.1s}
+    .traffic-bars span:nth-child(3){animation-delay:.2s}
+    .traffic-bars span:nth-child(4){animation-delay:.3s}
+    .traffic-bars span:nth-child(5){animation-delay:.4s}
+    .traffic-bars span:nth-child(6){animation-delay:.5s}
+    .traffic-bars span:nth-child(7){animation-delay:.6s}
+    .traffic-bars span:nth-child(8){animation-delay:.7s}
+    .traffic-flow { position:absolute; left:-30%; right:-30%; bottom:0; height:2px; background:linear-gradient(90deg, transparent, rgba(0,240,255,.0), rgba(0,240,255,.9), transparent); animation:flowLine 2s linear infinite; opacity:.8; }
+    .traffic-box.tx .traffic-flow { background:linear-gradient(90deg, transparent, rgba(167,139,250,.0), rgba(167,139,250,.9), transparent); animation-duration:2.4s; }
+    @keyframes pulseDot { 0%{transform:scale(1); box-shadow:0 0 0 6px rgba(0,240,255,.08);} 50%{transform:scale(1.25); box-shadow:0 0 0 10px rgba(0,240,255,.03);} 100%{transform:scale(1); box-shadow:0 0 0 6px rgba(0,240,255,.08);} }
+    @keyframes barDance { 0%,100%{height:18%;} 50%{height:100%;} }
+    @keyframes flowLine { 0%{transform:translateX(-35%);} 100%{transform:translateX(35%);} }
+    @media (max-width: 960px) { .health-hero { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .metric-grid, .traffic-panel { grid-template-columns: 1fr; } .metric-value { font-size:1.3rem; } }
+  </style>
+
+  <div class="grid grid-4">
+    <div class="glass card">
+      <div class="text-xs text-muted">Status CHR</div>
+      <div class="mt-2"><span class="badge badge-green">Online</span></div>
+      <div class="text-xs text-muted mt-2">Host: {{ settings.chr_host }}:{{ settings.chr_api_port }}</div>
+    </div>
+    <div class="glass card">
+      <div class="text-xs text-muted">CPU Load</div>
+      <div class="stat-num mt-1"><span id="cpu-load">{{ health.cpu_load or '0' }}</span>%</div>
+      <div class="text-xs text-muted mt-2">{{ health.cpu or '-' }} ({{ health.cpu_count or '-' }} core)</div>
+    </div>
+    <div class="glass card">
+      <div class="text-xs text-muted">Memory Terpakai</div>
+      <div class="stat-num mt-1"><span id="mem-pct">{{ health.mem_pct or 0 }}</span>%</div>
+      <div class="text-xs text-muted mt-2"><span id="mem-used">{{ health.mem_used }}</span> / <span id="mem-total">{{ health.mem_total }}</span></div>
+    </div>
+    <div class="glass card">
+      <div class="text-xs text-muted">PPP Active</div>
+      <div class="stat-num text-primary mt-1" id="ppp-active">{{ health.ppp_active_count or 0 }}</div>
+      <div class="text-xs text-muted mt-2">Sesi VPN aktif saat ini</div>
+    </div>
+  </div>
+
+  <div class="health-hero mt-6">
+    <div class="glass card">
+      <div class="flex justify-between items-center wrap gap-2 mb-3">
+        <h3 style="margin:0;">Ringkasan</h3>
+        <span class="badge badge-muted mono" id="health-updated">live</span>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric-box">
+          <div class="metric-label">CPU</div>
+          <div class="metric-value"><span id="cpu-load-2">{{ health.cpu_load or '0' }}</span>%</div>
+          <div class="bar-track"><div class="bar-fill" id="cpu-bar" style="width: {{ health.cpu_load or 0 }}%;"></div></div>
+          <div class="metric-sub">{{ health.cpu_count or '-' }} core</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Memory</div>
+          <div class="metric-value"><span id="mem-pct-2">{{ health.mem_pct or 0 }}</span>%</div>
+          <div class="bar-track"><div class="bar-fill" id="mem-bar" style="width: {{ health.mem_pct or 0 }}%;"></div></div>
+          <div class="metric-sub"><span id="mem-used-2">{{ health.mem_used }}</span> / <span id="mem-total-2">{{ health.mem_total }}</span></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">PPP Active</div>
+          <div class="metric-value text-primary" id="ppp-active-2">{{ health.ppp_active_count or 0 }}</div>
+          <div class="metric-sub">Sesi VPN aktif</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Uptime</div>
+          <div class="metric-value" style="font-size:1.1rem;"><span id="uptime" class="mono">{{ health.uptime or '-' }}</span></div>
+          <div class="metric-sub">RouterOS {{ health.version or '-' }}</div>
+        </div>
+      </div>
+
+      <div class="traffic-panel">
+        <div class="traffic-box rx">
+          <div class="traffic-head">
+            <div class="traffic-name"><span class="traffic-dot"></span>RX (Download)</div>
+            <span class="text-xs text-muted mono">ether1</span>
+          </div>
+          <div class="traffic-rate" id="rx-rate">0 bps</div>
+          <div class="traffic-total">Total: <span id="rx-total">-</span></div>
+          <div class="traffic-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="traffic-flow"></div>
+        </div>
+        <div class="traffic-box tx">
+          <div class="traffic-head">
+            <div class="traffic-name"><span class="traffic-dot tx"></span>TX (Upload)</div>
+            <span class="text-xs text-muted mono">ether1</span>
+          </div>
+          <div class="traffic-rate" id="tx-rate">0 bps</div>
+          <div class="traffic-total">Total: <span id="tx-total">-</span></div>
+          <div class="traffic-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="traffic-flow"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass card">
+      <h3 style="margin:0 0 0.75rem;">Informasi Sistem</h3>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr><td class="text-muted">Version</td><td class="mono">{{ health.version or '-' }}</td></tr>
+            <tr><td class="text-muted">Board</td><td>{{ health.board_name or '-' }}</td></tr>
+            <tr><td class="text-muted">Platform</td><td>{{ health.platform or '-' }}</td></tr>
+            <tr><td class="text-muted">Architecture</td><td>{{ health.architecture or '-' }}</td></tr>
+            <tr><td class="text-muted">Uptime</td><td class="mono" id="uptime-2">{{ health.uptime or '-' }}</td></tr>
+            <tr><td class="text-muted">Free Memory</td><td class="mono" id="mem-free">{{ health.mem_free }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass card mt-6">
+    <h3 style="margin:0 0 0.5rem;">Traffic / Interface</h3>
+    <p class="text-xs text-muted">Counter RX/TX dari interface (akumulasi sejak router aktif/restart).</p>
+    <div class="table-wrap mt-3">
+      <table>
+        <thead>
+          <tr>
+            <th>Interface</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>RX</th>
+            <th>TX</th>
+            <th>MAC</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if not health.interfaces %}
+            <tr><td colspan="6" class="text-muted">Data interface tidak tersedia.</td></tr>
+          {% endif %}
+          {% for itf in health.interfaces %}
+            <tr>
+              <td class="mono"><strong>{{ itf.name }}</strong>{% if itf.comment %}<br><span class="text-xs text-muted">{{ itf.comment }}</span>{% endif %}</td>
+              <td class="text-xs">{{ itf.type or '-' }}</td>
+              <td>
+                {% if itf.running == 'true' %}<span class="badge badge-green">Running</span>
+                {% elif itf.disabled == 'true' %}<span class="badge badge-red">Disabled</span>
+                {% else %}<span class="badge badge-muted">Down</span>{% endif %}
+              </td>
+              <td class="mono text-xs" data-iface-rx="{{ itf.name }}">{{ itf.rx }}</td>
+              <td class="mono text-xs" data-iface-tx="{{ itf.name }}">{{ itf.tx }}</td>
+              <td class="mono text-xs text-muted">{{ itf.mac_address or '-' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    function byId(id){ return document.getElementById(id); }
+    function setText(id, v){ var el = byId(id); if (el) el.textContent = v; }
+    function fmtRate(bytesPerSec){
+      var bits = bytesPerSec * 8;
+      var units = ['bps','Kbps','Mbps','Gbps'];
+      var i = 0; var n = bits;
+      while (n >= 1000 && i < units.length - 1) { n = n/1000; i++; }
+      return (i === 0 ? Math.round(n) : n.toFixed(1)) + ' ' + units[i];
+    }
+    function setBar(id, pct){
+      var el = byId(id); if (!el) return;
+      var p = Math.max(0, Math.min(100, parseInt(pct || 0, 10)));
+      el.style.width = p + '%';
+      el.className = 'bar-fill' + (p >= 85 ? ' danger' : (p >= 65 ? ' warn' : ''));
+    }
+
+    var lastRx = null, lastTx = null, lastAt = null;
+    async function poll(){
+      try {
+        var res = await fetch('/admin/health/data', {credentials:'same-origin'});
+        if (!res.ok) return;
+        var d = await res.json();
+        if (!d || !d.online) return;
+        setText('cpu-load', d.cpu_load || '0');
+        setText('cpu-load-2', d.cpu_load || '0');
+        setText('mem-pct', d.mem_pct || 0);
+        setText('mem-pct-2', d.mem_pct || 0);
+        setText('mem-used', d.mem_used || '-');
+        setText('mem-used-2', d.mem_used || '-');
+        setText('mem-total', d.mem_total || '-');
+        setText('mem-total-2', d.mem_total || '-');
+        setText('mem-free', d.mem_free || '-');
+        setText('ppp-active', d.ppp_active_count || 0);
+        setText('ppp-active-2', d.ppp_active_count || 0);
+        setText('uptime', d.uptime || '-');
+        setText('uptime-2', d.uptime || '-');
+        setBar('cpu-bar', d.cpu_load || 0);
+        setBar('mem-bar', d.mem_pct || 0);
+
+        var ifaces = d.interfaces || [];
+        var ether = null;
+        for (var i=0;i<ifaces.length;i++){ if (ifaces[i].name === 'ether1') { ether = ifaces[i]; break; } }
+        if (!ether && ifaces.length) ether = ifaces[0];
+        if (ether) {
+          setText('rx-total', ether.rx || '0 B');
+          setText('tx-total', ether.tx || '0 B');
+          var now = Date.now();
+          var rx = parseInt(ether.rx_raw || 0, 10);
+          var tx = parseInt(ether.tx_raw || 0, 10);
+          if (lastAt !== null) {
+            var dt = Math.max(1, (now - lastAt) / 1000);
+            var rxRate = Math.max(0, (rx - lastRx) / dt);
+            var txRate = Math.max(0, (tx - lastTx) / dt);
+            setText('rx-rate', fmtRate(rxRate));
+            setText('tx-rate', fmtRate(txRate));
+          }
+          lastRx = rx; lastTx = tx; lastAt = now;
+
+          // update table cells
+          var rxCell = document.querySelector('[data-iface-rx="'+ether.name+'"]');
+          var txCell = document.querySelector('[data-iface-tx="'+ether.name+'"]');
+          if (rxCell) rxCell.textContent = ether.rx || '0 B';
+          if (txCell) txCell.textContent = ether.tx || '0 B';
+        }
+        setText('health-updated', 'live • ' + new Date().toLocaleTimeString());
+      } catch(e) {}
+    }
+    setBar('cpu-bar', {{ health.cpu_load or 0 }});
+    setBar('mem-bar', {{ health.mem_pct or 0 }});
+    poll();
+    setInterval(poll, 3000);
+  })();
+  </script>
+
+  {% endif %}
+</div>
+{% endblock %}

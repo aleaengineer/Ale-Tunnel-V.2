@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Daftar — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="glass card auth-card">
+    <h2 style="margin:0;">Daftar Akun</h2>
+    <p class="text-sm text-muted mt-1">Buat akun pelanggan {{ settings.brand_name }} untuk mulai menyewa VPN Remote.</p>
+
+    {% if msg %}<div class="alert alert-success mt-3">{{ msg }}</div>{% endif %}
+    {% if err %}<div class="alert alert-error mt-3">{{ err }}</div>{% endif %}
+
+    <form method="post" action="/register" class="mt-4">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" required pattern="[a-zA-Z0-9_]{3,24}" placeholder="misal: budi_net">
+      </div>
+      <div class="form-group">
+        <label>Nama Lengkap</label>
+        <input type="text" name="full_name" required placeholder="Nama Anda">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" name="email" required placeholder="nama@email.com">
+      </div>
+      <div class="form-group">
+        <label>No. WhatsApp</label>
+        <input type="text" name="whatsapp" required placeholder="62812xxxxxxx">
+      </div>
+      <div class="form-group">
+        <label>Password (min. 6 karakter)</label>
+        <div style="position:relative;">
+          <input type="password" name="password" id="reg-password" required minlength="6" placeholder="••••••••" style="padding-right:2.8rem;">
+          <button type="button" onclick="togglePassword('reg-password', this)" aria-label="Tampilkan/Sembunyikan password" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--muted); cursor:pointer; padding:4px; display:flex; align-items:center;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Buat Akun</button>
+    </form>
+
+    <div class="text-xs text-muted mt-4" style="text-align:center;">
+      Sudah punya akun? <a href="/login" class="text-primary" style="font-weight:600;">Masuk</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+.env
+ale-tunnel
+*.db
+data/
+uploads/
+/tmp/
+.DS_Store

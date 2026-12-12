@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Pengaturan — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:2rem;">
+  <div class="flex justify-between items-center wrap gap-2 mb-4">
+    <div>
+      <h2 style="margin:0;">Pengaturan</h2>
+      <div class="text-sm text-muted">Pengaturan server, harga, dan pembayaran.</div>
+    </div>
+    <a href="/admin" class="btn btn-outline btn-sm">← Kembali ke Admin</a>
+  </div>
+
+  {% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+  {% if err %}<div class="alert alert-error">{{ err }}</div>{% endif %}
+
+  <div class="glass card mt-6">
+    <h3 style="margin:0 0 0.4rem;">Pengaturan Server, Harga &amp; Pembayaran</h3>
+    <form method="post" action="/admin/settings" class="mt-3" enctype="multipart/form-data">
+      <div class="grid grid-3">
+        <div class="form-group">
+          <label>Nama Brand</label>
+          <input type="text" name="brand_name" value="{{ settings.brand_name }}" required>
+        </div>
+        <div class="form-group">
+          <label>Domain / IP Publik Akses VPN Client</label>
+          <input type="text" name="server_host" value="{{ settings.server_host }}" required>
+        </div>
+        <div class="form-group">
+          <label>Harga per Port / 30 Hari (Rp)</label>
+          <input type="number" name="price_per_port_30d" value="{{ settings.price_per_port_30d }}" required>
+        </div>
+
+        <div class="form-group">
+          <label>IPsec Secret L2TP</label>
+          <input type="text" name="l2tp_ipsec_secret" value="{{ settings.l2tp_ipsec_secret }}" required>
+        </div>
+        <div class="form-group">
+          <label>Port L2TP / Port SSTP</label>
+          <div class="flex gap-2">
+            <input type="number" name="l2tp_port" value="{{ settings.l2tp_port }}" required>
+            <input type="number" name="sstp_port" value="{{ settings.sstp_port }}" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Rentang Port Forward (Start - End)</label>
+          <div class="flex gap-2">
+            <input type="number" name="port_range_start" value="{{ settings.port_range_start }}" required>
+            <input type="number" name="port_range_end" value="{{ settings.port_range_end }}" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>WhatsApp Admin (format 628...)</label>
+          <input type="text" name="admin_whatsapp" value="{{ settings.admin_whatsapp }}" required>
+        </div>
+        <div class="form-group">
+          <label>CHR API Host &amp; Port</label>
+          <div class="flex gap-2">
+            <input type="text" name="chr_host" value="{{ settings.chr_host }}" required>
+            <input type="number" name="chr_api_port" value="{{ settings.chr_api_port }}" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>CHR API User &amp; Password</label>
+          <div class="flex gap-2">
+            <input type="text" name="chr_api_user" value="{{ settings.chr_api_user }}" required>
+            <input type="password" name="chr_api_pass" value="{{ settings.chr_api_pass }}" placeholder="kosong jika tanpa pass">
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-2 mt-2">
+        <div class="form-group">
+          <label>No. Rekening BRI</label>
+          <input type="text" name="pay_bri" value="{{ settings.pay_bri }}" placeholder="BRI 0000000000 a.n. Nama">
+        </div>
+        <div class="form-group">
+          <label>No. Rekening Mandiri</label>
+          <input type="text" name="pay_mandiri" value="{{ settings.pay_mandiri }}" placeholder="MANDIRI 0000000000 a.n. Nama">
+        </div>
+        <div class="form-group">
+          <label>No. DANA</label>
+          <input type="text" name="pay_dana" value="{{ settings.pay_dana }}" placeholder="08xxxxxxxxxx a.n. Nama">
+        </div>
+        <div class="form-group">
+          <label>No. GoPay</label>
+          <input type="text" name="pay_gopay" value="{{ settings.pay_gopay }}" placeholder="08xxxxxxxxxx a.n. Nama">
+        </div>
+        <div class="form-group">
+          <label>No. LinkAja</label>
+          <input type="text" name="pay_linkaja" value="{{ settings.pay_linkaja }}" placeholder="08xxxxxxxxxx a.n. Nama">
+        </div>
+        <div class="form-group">
+          <label>Gambar QRIS (upload untuk ganti)</label>
+          <input type="file" name="qris_image" accept="image/*">
+          {% if settings.pay_qris_image %}
+            <div class="text-xs text-muted mt-1">File saat ini: {{ settings.pay_qris_image }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Info Pembayaran (legacy/cadangan)</label>
+        <input type="text" name="bank_info" value="{{ settings.bank_info }}">
+      </div>
+
+      <div class="grid grid-2 mt-2">
+        <div class="form-group">
+          <label>Trial Gratis</label>
+          <select name="trial_enabled">
+            <option value="1" {% if settings.trial_enabled == '1' %}selected{% endif %}>Enable</option>
+            <option value="0" {% if settings.trial_enabled != '1' %}selected{% endif %}>Disable</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Durasi Trial (hari)</label>
+          <input type="number" name="trial_days" min="1" max="7" value="{{ settings.trial_days }}">
+        </div>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:1.5rem 0;">
+      <h3 style="margin:0 0 0.5rem;">Notifikasi Telegram</h3>
+      <p class="text-xs text-muted mb-4">Notifikasi untuk top-up, expiry port, auto-renew, dan status CHR.</p>
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label>Telegram Notifikasi</label>
+          <select name="telegram_enabled">
+            <option value="1" {% if settings.telegram_enabled == '1' %}selected{% endif %}>Enable</option>
+            <option value="0" {% if settings.telegram_enabled != '1' %}selected{% endif %}>Disable</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Telegram Chat ID</label>
+          <input type="text" name="telegram_chat_id" value="{{ settings.telegram_chat_id }}" placeholder="Contoh: 123456789">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Telegram Bot Token</label>
+        <input type="text" name="telegram_bot_token" value="{{ settings.telegram_bot_token }}" placeholder="123456:ABCDEF...">
+        <div class="text-xs text-muted mt-1">Buat bot via @BotFather, lalu isi token dan chat ID admin/group.</div>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:1.5rem 0;">
+      <h3 style="margin:0 0 0.5rem;">Cloudflare Turnstile (Login)</h3>
+      <p class="text-xs text-muted mb-4">Jika aktif, captcha login akan menggunakan Cloudflare Turnstile.</p>
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label>Turnstile</label>
+          <select name="turnstile_enabled">
+            <option value="1" {% if settings.turnstile_enabled == '1' %}selected{% endif %}>Enable</option>
+            <option value="0" {% if settings.turnstile_enabled != '1' %}selected{% endif %}>Disable</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Site Key</label>
+          <input type="text" name="turnstile_site_key" value="{{ settings.turnstile_site_key }}" placeholder="0x4AAAA...">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Secret Key</label>
+        <input type="text" name="turnstile_secret_key" value="{{ settings.turnstile_secret_key }}" placeholder="0x4AAAA...">
+      </div>
+
+      <div class="flex gap-2 wrap items-center mt-3">
+        <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+      </div>
+    </form>
+
+    <form method="post" action="/admin/telegram/test" class="mt-2">
+      <button type="submit" class="btn btn-outline btn-sm">Kirim Test Notifikasi Telegram</button>
+      <span class="text-xs text-muted" style="margin-left:.5rem;">Simpan pengaturan dulu sebelum test.</span>
+    </form>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:1.5rem 0;">
+    <h3 style="margin:0 0 0.5rem;">Keamanan Admin (2FA)</h3>
+    <p class="text-xs text-muted mb-4">Aktifkan 2FA TOTP untuk login admin. Gunakan Google Authenticator/Authy/Aegis.</p>
+    <div class="flex gap-2 wrap items-center mb-3">
+      <span class="text-sm">Status:</span>
+      {% if settings.admin_totp_enabled == '1' %}
+        <span class="badge badge-green">2FA Aktif</span>
+      {% else %}
+        <span class="badge badge-warn">2FA Nonaktif</span>
+      {% endif %}
+    </div>
+
+    <form method="post" action="/admin/2fa/generate" class="mb-3">
+      <button type="submit" class="btn btn-outline btn-sm">Generate Secret 2FA Baru</button>
+      <span class="text-xs text-muted" style="margin-left:.5rem;">Generate ulang akan menonaktifkan 2FA sampai dikonfirmasi.</span>
+    </form>
+
+    {% if settings.admin_totp_secret %}
+    <div class="script-box mb-3">
+      <div class="flex justify-between items-center mb-2">
+        <span class="text-xs text-muted">Secret TOTP</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="copyTextById('totp-secret')">Copy</button>
+      </div>
+      <pre class="mono text-xs" id="totp-secret">{{ settings.admin_totp_secret }}</pre>
+      {% if totp_url %}
+      <div class="flex justify-between items-center mb-2 mt-3">
+        <span class="text-xs text-muted">OTPAuth URL (manual add)</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="copyTextById('totp-url')">Copy</button>
+      </div>
+      <pre class="mono text-xs" id="totp-url">{{ totp_url }}</pre>
+      {% endif %}
+      <div class="text-xs text-muted mt-2">Tambahkan secret/URL ini ke aplikasi authenticator, lalu masukkan kode 6 digit untuk konfirmasi.</div>
+    </div>
+    {% endif %}
+
+    <div class="grid grid-2">
+      <form method="post" action="/admin/2fa/enable">
+        <div class="form-group">
+          <label>Kode 2FA (aktifkan)</label>
+          <input type="text" name="code" placeholder="123456" maxlength="6">
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Aktifkan 2FA</button>
+      </form>
+      <form method="post" action="/admin/2fa/disable">
+        <div class="form-group">
+          <label>Kode 2FA (nonaktifkan)</label>
+          <input type="text" name="code" placeholder="123456" maxlength="6">
+        </div>
+        <button type="submit" class="btn btn-danger btn-sm">Nonaktifkan 2FA</button>
+      </form>
+    </div>
+
+    <form method="post" action="/account/password" class="mt-4" style="border-top:1px solid var(--border); padding-top:1rem; max-width:500px;">
+      <div class="text-xs text-muted mb-2"><strong>Ubah Password Admin Web</strong></div>
+      <div class="grid grid-2">
+        <input type="password" name="current_password" required placeholder="Password lama">
+        <input type="password" name="new_password" required minlength="6" placeholder="Password baru (min 6)">
+      </div>
+      <button type="submit" class="btn btn-outline btn-sm mt-2">Simpan Password Admin</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

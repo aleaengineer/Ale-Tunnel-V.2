@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Trafik Akun — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:2rem;">
+  <div class="flex justify-between items-center wrap gap-2 mb-4">
+    <div>
+      <h2 style="margin:0;">Monitoring Trafik</h2>
+      <div class="text-sm text-muted">Riwayat trafik per akun VPN (sampel 5 menit, 7 hari terakhir).</div>
+    </div>
+    <a href="/dashboard" class="btn btn-outline btn-sm">← Dashboard</a>
+  </div>
+
+  {% if not accounts %}
+    <div class="glass card"><p class="text-muted">Belum ada akun VPN.</p></div>
+  {% endif %}
+
+  {% for a in accounts %}
+  <div class="glass card mt-4">
+    <div class="flex justify-between items-center wrap gap-2 mb-3">
+      <div>
+        <div style="font-weight:700;">{{ a.Account.label }}</div>
+        <div class="text-xs text-muted mono">{{ a.Account.ppp_username }} · {{ a.Account.vpn_ip }} · {{ a.Account.protocol|upper }}</div>
+      </div>
+      <div class="text-xs text-muted">
+        {% if a.LastAt %}
+          Sample terakhir: <span class="mono">{{ a.LastAt }}</span> UTC<br>
+          Counter session: RX {{ a.LastRXMB }} MB / TX {{ a.LastTXMB }} MB
+        {% else %}
+          Belum ada data trafik (menunggu sampel).
+        {% endif %}
+      </div>
+    </div>
+
+    {% if a.Days %}
+    <div class="text-xs text-muted mb-2">Grafik penggunaan harian (estimasi delta, MB)</div>
+    <div style="display:flex; gap:10px; align-items:flex-end; min-height:140px; padding:10px 4px; border:1px solid var(--border); border-radius:12px; background:var(--bg-soft); overflow-x:auto;">
+      {% for d in a.Days %}
+      <div style="min-width:62px; text-align:center;">
+        <div style="display:flex; gap:4px; align-items:flex-end; justify-content:center; height:100px;">
+          <div title="RX {{ d.RXMB }} MB" style="width:18px; height:{{ d.RXH }}px; min-height:2px; background:linear-gradient(180deg, var(--primary), rgba(0,240,255,0.25)); border-radius:6px 6px 0 0;"></div>
+          <div title="TX {{ d.TXMB }} MB" style="width:18px; height:{{ d.TXH }}px; min-height:2px; background:linear-gradient(180deg, #22c55e, rgba(34,197,94,0.25)); border-radius:6px 6px 0 0;"></div>
+        </div>
+        <div class="text-xs text-muted mt-1" style="font-size:10px;">{{ d.DateShort }}</div>
+        <div class="text-xs" style="font-size:9px; color:var(--muted);">{{ d.RXMB }} / {{ d.TXMB }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="flex gap-3 mt-2 text-xs text-muted">
+      <span><span style="display:inline-block;width:10px;height:10px;background:var(--primary);border-radius:3px;"></span> RX</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:#22c55e;border-radius:3px;"></span> TX</span>
+    </div>
+
+    <div class="table-wrap mt-3">
+      <table>
+        <thead><tr><th>Tanggal</th><th>RX (MB)</th><th>TX (MB)</th></tr></thead>
+        <tbody>
+          {% for d in a.Days %}
+          <tr>
+            <td class="mono text-xs">{{ d.Date }}</td>
+            <td class="text-xs">{{ d.RXMB }}</td>
+            <td class="text-xs">{{ d.TXMB }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-xs text-muted">Belum ada data histori 7 hari. Data akan muncul setelah worker mengumpulkan sampel.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

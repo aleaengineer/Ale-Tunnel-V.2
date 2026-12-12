@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Menunggu Verifikasi — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="glass card auth-card" style="max-width:520px; text-align:center;">
+    <div style="width:56px;height:56px;border-radius:16px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+    </div>
+    <h2 style="margin:0;">Menunggu Verifikasi Admin</h2>
+    <p class="text-sm text-muted mt-2">Bukti top-up Anda sudah diterima dan sedang menunggu verifikasi admin.</p>
+
+    <div class="mt-4" style="text-align:left; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:rgba(255,255,255,0.02);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:0.85rem 1rem; border-bottom:1px solid var(--border);">
+        <span class="text-xs text-muted">Nomor Order</span>
+        <span class="mono" style="font-weight:700; color:var(--text);">{{ order_no }}</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:0.85rem 1rem; border-bottom:1px solid var(--border);">
+        <span class="text-xs text-muted">Nominal</span>
+        <span style="font-weight:700; color:var(--primary); font-size:1rem;">{{ deposit.amount | idr }}</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:0.85rem 1rem; border-bottom:1px solid var(--border);">
+        <span class="text-xs text-muted">Metode Pembayaran</span>
+        <span style="font-weight:600;">{{ deposit.payment_method }}</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:0.85rem 1rem;">
+        <span class="text-xs text-muted">Status</span>
+        <span id="deposit-status" class="badge badge-muted" style="padding:0.35rem 0.75rem;">Menunggu Verifikasi</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 mt-4" style="justify-content:center; color:var(--text-muted);">
+      <span style="width:8px;height:8px;border-radius:50%;background:var(--warning);display:inline-block;box-shadow:0 0 0 4px rgba(251,191,36,0.12);"></span>
+      <p class="text-xs" id="wait-note" style="margin:0;">Halaman ini akan otomatis beralih ke dashboard setelah admin memverifikasi.</p>
+    </div>
+
+    <div class="flex gap-2 justify-center mt-4 wrap">
+      <a href="/topup" class="btn btn-outline btn-sm">Kembali ke Topup</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var depositId = {{ deposit.id }};
+  var statusEl = document.getElementById('deposit-status');
+  var noteEl = document.getElementById('wait-note');
+  var done = false;
+
+  async function checkStatus() {
+    if (done) return;
+    try {
+      var res = await fetch('/deposits/' + depositId + '/status', { credentials: 'same-origin' });
+      if (!res.ok) return;
+      var data = await res.json();
+      var status = (data.status || '').toLowerCase();
+      if (status === 'approved') {
+        done = true;
+        statusEl.className = 'badge badge-green';
+        statusEl.textContent = 'Disetujui';
+        noteEl.textContent = 'Top-up disetujui. Mengalihkan ke dashboard...';
+        setTimeout(function () { window.location.href = '/deposits/' + depositId + '/done'; }, 900);
+      } else if (status === 'rejected') {
+        done = true;
+        statusEl.className = 'badge badge-red';
+        statusEl.textContent = 'Ditolak';
+        noteEl.textContent = 'Top-up ditolak. Mengalihkan ke dashboard...';
+        setTimeout(function () { window.location.href = '/deposits/' + depositId + '/done'; }, 900);
+      }
+    } catch (e) {
+      // ignore transient errors, retry on next interval
+    }
+  }
+
+  checkStatus();
+  setInterval(checkStatus, 3000);
+})();
+</script>
+{% endblock %}

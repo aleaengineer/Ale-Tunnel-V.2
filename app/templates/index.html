@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <section class="hero">
+    <div>
+      <span class="badge badge-green">VPN Remote MikroTik • L2TP/IPsec &amp; SSTP</span>
+      <h1 class="mt-3">Remote MikroTik dari Mana Saja Tanpa IP Publik.</h1>
+      <p class="text-muted mt-3" style="max-width: 540px;">
+        Akses Winbox, RouterOS API, WebFig, SSH, atau port layanan lokal di belakang NAT/CGNAT melalui tunnel terenkripsi dan port forwarding otomatis dari panel {{ settings.brand_name }}.
+      </p>
+      <div class="flex gap-2 wrap mt-6">
+        {% if user %}
+          <a href="/dashboard" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:0 0 16px;"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+            Buka Panel Saya
+          </a>
+        {% else %}
+          <a href="/register" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:0 0 16px;"><path d="M13 5l7 7-7 7"/><path d="M20 12H4"/></svg>
+            Mulai Sekarang
+          </a>
+          <a href="/login" class="btn btn-outline">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:0 0 16px;"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+            Masuk Panel
+          </a>
+        {% endif %}
+        <a href="#harga" class="btn btn-outline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:0 0 16px;"><path d="M20 12V7a2 2 0 0 0-2-2h-5L3 15l6 6 11-9z"/><circle cx="14.5" cy="8.5" r="1"/></svg>
+          Lihat Harga
+        </a>
+      </div>
+
+      <div class="flex gap-3 wrap mt-5" style="margin-top:1.25rem;">
+        <div class="flex items-center gap-2 text-xs text-muted">
+          <span style="width:28px;height:28px;border-radius:8px;background:var(--primary-soft);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg>
+          </span>
+          Tunnel Terenkripsi
+        </div>
+        <div class="flex items-center gap-2 text-xs text-muted">
+          <span style="width:28px;height:28px;border-radius:8px;background:var(--primary-soft);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>
+          </span>
+          Provisioning Instan
+        </div>
+        <div class="flex items-center gap-2 text-xs text-muted">
+          <span style="width:28px;height:28px;border-radius:8px;background:var(--primary-soft);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+          </span>
+          Tanpa IP Publik
+        </div>
+      </div>
+    </div>
+
+    <div class="glass card" style="padding:1.5rem;">
+      <div class="flex justify-between items-center mb-4">
+        <div>
+          <div style="font-weight:700; font-size:1.05rem;">Ringkasan Infrastruktur</div>
+          <div class="text-xs text-muted mt-1">Siap untuk RouterOS v6 &amp; v7</div>
+        </div>
+        <span class="badge badge-green">Online</span>
+      </div>
+      <div class="grid" style="gap:0.75rem;">
+        <div style="display:flex; gap:0.85rem; align-items:flex-start; padding:0.9rem 0; border-bottom:1px solid var(--border);">
+          <div style="width:34px; height:34px; border-radius:10px; background:var(--primary-soft); color:var(--primary); display:flex; align-items:center; justify-content:center; font-weight:700; flex:0 0 34px;">1</div>
+          <div>
+            <div style="font-weight:600;">L2TP/IPsec Wajib Enkripsi</div>
+            <div class="text-xs text-muted mt-1">Mendukung enkripsi IPsec (port 500/4500/1701 UDP) langsung dari MikroTik client.</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.85rem; align-items:flex-start; padding:0.9rem 0; border-bottom:1px solid var(--border);">
+          <div style="width:34px; height:34px; border-radius:10px; background:var(--primary-soft); color:var(--primary); display:flex; align-items:center; justify-content:center; font-weight:700; flex:0 0 34px;">2</div>
+          <div>
+            <div style="font-weight:600;">SSTP SSL Tunnel (Port {{ settings.sstp_port }})</div>
+            <div class="text-xs text-muted mt-1">Alternatif berbasis TCP TLS yang ramah firewall &amp; jaringan ISP ketat.</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.85rem; align-items:flex-start; padding:0.9rem 0 0;">
+          <div style="width:34px; height:34px; border-radius:10px; background:var(--primary-soft); color:var(--primary); display:flex; align-items:center; justify-content:center; font-weight:700; flex:0 0 34px;">3</div>
+          <div>
+            <div style="font-weight:600;">Skrip MikroTik Otomatis</div>
+            <div class="text-xs text-muted mt-1">Cukup salin dan tempel satu baris perintah di Terminal router Anda.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="layanan" class="section">
+    <h2 class="section-title">Kenapa {{ settings.brand_name }}?</h2>
+    <p class="text-muted text-sm">Dirancang khusus untuk kebutuhan remote router ISP, RT/RW Net, dan admin jaringan.</p>
+    <div class="grid grid-3 mt-4">
+      <div class="glass card">
+        <div style="font-weight:700;">IP Tunnel Statis</div>
+        <p class="text-sm text-muted mt-2">Setiap akun VPN mendapat IP tunnel tetap agar aturan forwarding dan routing selalu konsisten.</p>
+      </div>
+      <div class="glass card">
+        <div style="font-weight:700;">Port Tujuan Fleksibel</div>
+        <p class="text-sm text-muted mt-2">Arahkan ke Winbox (8291), API (8728), WebFig (80), SSH (22), atau port custom lain kapan saja.</p>
+      </div>
+      <div class="glass card">
+        <div style="font-weight:700;">Auto-Renew Saldo</div>
+        <p class="text-sm text-muted mt-2">Top-up saldo manual diverifikasi admin, lalu perpanjangan port bisa berjalan otomatis sebelum habis.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="alur" class="section">
+    <h2 class="section-title">Tersambung dalam 3 Langkah</h2>
+    <div class="grid grid-3 mt-4">
+      <div class="glass card">
+        <span class="badge badge-green">01</span>
+        <div class="mt-2" style="font-weight:700;">Daftar &amp; Isi Saldo</div>
+        <p class="text-sm text-muted mt-1">Buat akun panel, transfer nominal top-up, dan tunggu verifikasi admin.</p>
+      </div>
+      <div class="glass card">
+        <span class="badge badge-green">02</span>
+        <div class="mt-2" style="font-weight:700;">Buat Tunnel &amp; Order Port</div>
+        <p class="text-sm text-muted mt-1">Buat akun VPN perangkat lalu order port remote sesuai layanan (Winbox/API/Custom).</p>
+      </div>
+      <div class="glass card">
+        <span class="badge badge-green">03</span>
+        <div class="mt-2" style="font-weight:700;">Tempel Skrip di MikroTik</div>
+        <p class="text-sm text-muted mt-1">Jalankan skrip dari panel di Terminal MikroTik, lalu remote lewat <span class="mono">{{ settings.server_host }}:PORT</span>.</p>
+      </div>
+    </div>
+  </section>
+
+  {% if trial_enabled %}
+  <section class="section" style="padding-top:0;">
+    <div class="glass card" style="border-color: rgba(0,240,255,0.25); background:linear-gradient(180deg, rgba(0,240,255,0.06), rgba(255,255,255,0.01));">
+      <div class="flex justify-between items-center wrap gap-3">
+        <div>
+          <span class="badge badge-green">Trial Gratis</span>
+          <h2 style="margin:0.6rem 0 0.35rem; font-size:1.4rem;">Coba Dulu Gratis {{ trial_days }} Hari</h2>
+          <p class="text-sm text-muted" style="margin:0; max-width:640px;">Daftar akun dan klaim trial VPN remote (Winbox) tanpa saldo. Cocok untuk tes koneksi sebelum order.</p>
+        </div>
+        <div>
+          {% if user %}
+            <a href="/dashboard" class="btn btn-primary">Klaim Trial di Dashboard</a>
+          {% else %}
+            <a href="/register" class="btn btn-primary">Daftar &amp; Coba Trial</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section id="harga" class="section">
+    <h2 class="section-title">Paket Harga Transparan</h2>
+    <p class="text-muted text-sm">Bayar per port yang dipakai. Tanpa biaya tersembunyi.</p>
+    <div class="grid" style="max-width:440px; margin-top:1.2rem;">
+      <div class="glass card">
+        <div class="flex justify-between items-center">
+          <div style="font-weight:700; font-size:1.1rem;">VPN Remote Port</div>
+          <span class="badge badge-green">30 Hari</span>
+        </div>
+        <div class="mt-3">
+          <span class="stat-num text-primary">{{ price | idr }}</span>
+          <span class="text-xs text-muted">/ port / 30 hari</span>
+        </div>
+        <ul class="text-sm text-muted mt-4" style="padding-left:1.1rem; line-height:1.9;">
+          <li>Buat akun VPN L2TP/IPsec &amp; SSTP gratis</li>
+          <li>Forward Winbox, API, SSH, atau port custom</li>
+          <li>Ubah port tujuan lokal kapan saja gratis</li>
+          <li>Script generator otomatis + status koneksi live</li>
+        </ul>
+        <a href="/register" class="btn btn-primary mt-4" style="width:100%;">Daftar &amp; Order</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="section">
+    <h2 class="section-title">FAQ &amp; Bantuan</h2>
+    <div class="grid grid-2 mt-4">
+      <div class="glass card">
+        <div style="font-weight:700;">Apakah router client wajib punya IP Publik?</div>
+        <p class="text-sm text-muted mt-2">Tidak. MikroTik di belakang NAT, CGNAT, modem Indihome/Orbit, maupun Starlink cukup dial keluar ke server {{ settings.brand_name }}.</p>
+      </div>
+      <div class="glass card">
+        <div style="font-weight:700;">Bagaimana cara pembayaran top-up saldo?</div>
+        <p class="text-sm text-muted mt-2">Transfer manual ke rekening yang tertera di panel, ajukan konfirmasi top-up, dan admin akan memverifikasi saldo Anda.</p>
+        <a href="https://wa.me/{{ settings.admin_whatsapp }}" target="_blank" class="btn btn-outline btn-sm mt-3">Hubungi Admin WhatsApp</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

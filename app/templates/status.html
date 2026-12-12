@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Status Layanan — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:2rem; max-width:860px;">
+  <div class="mb-4">
+    <h2 style="margin:0;">Status Layanan</h2>
+    <div class="text-sm text-muted">Informasi status server VPN remote.</div>
+  </div>
+
+  <div class="grid grid-3">
+    <div class="glass card">
+      <div class="text-xs text-muted">CHR / VPN Server</div>
+      <div class="mt-2">
+        {% if status.online %}
+          <span class="badge badge-green">Operasional</span>
+        {% else %}
+          <span class="badge badge-red">Gangguan / Offline</span>
+        {% endif %}
+      </div>
+      <div class="text-xs text-muted mt-2">Host: {{ settings.server_host }}</div>
+    </div>
+    <div class="glass card">
+      <div class="text-xs text-muted">PPP Active</div>
+      <div class="stat-num mt-1">{{ status.ppp_active_count or 0 }}</div>
+      <div class="text-xs text-muted mt-2">Koneksi VPN aktif</div>
+    </div>
+    <div class="glass card">
+      <div class="text-xs text-muted">Uptime Server</div>
+      <div class="stat-num mt-1" style="font-size:1.1rem;">{{ status.uptime or '-' }}</div>
+      <div class="text-xs text-muted mt-2">Versi: {{ status.version or '-' }}</div>
+    </div>
+  </div>
+
+  <div class="glass card mt-6">
+    <h3 style="margin:0 0 0.75rem;">Layanan Tersedia</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Layanan</th><th>Port</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>L2TP</td><td class="mono">{{ settings.l2tp_port }}/UDP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
+          <tr><td>IPsec IKE</td><td class="mono">500/UDP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
+          <tr><td>IPsec NAT-T</td><td class="mono">4500/UDP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
+          <tr><td>SSTP</td><td class="mono">{{ settings.sstp_port }}/TCP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
+          <tr><td>Port Forward Range</td><td class="mono">{{ settings.port_range_start }}-{{ settings.port_range_end }}</td><td><span class="badge badge-green">Tersedia</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-muted mt-3">* Status layanan VPN mengikuti status CHR. Jika CHR offline, koneksi baru/remote port dapat terganggu.</p>
+  </div>
+</div>
+{% endblock %}

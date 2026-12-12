@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Verifikasi 2FA — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:3rem; max-width:480px;">
+  <div class="glass card">
+    <div class="flex justify-between items-center mb-4">
+      <h2 style="margin:0;">Verifikasi 2FA</h2>
+      <span class="badge badge-warn">Admin</span>
+    </div>
+    <p class="text-sm text-muted mb-4">Masukkan kode 6 digit dari aplikasi authenticator (Google Authenticator/Authy/Aegis).</p>
+
+    {% if err %}<div class="alert alert-error">{{ err }}</div>{% endif %}
+    {% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+
+    <form method="post" action="/login/2fa">
+      <div class="form-group">
+        <label>Kode 2FA</label>
+        <input type="text" name="code" required maxlength="6" pattern="[0-9]{6}" placeholder="123456" autocomplete="one-time-code">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Verifikasi & Masuk</button>
+    </form>
+
+    <div class="text-xs text-muted mt-4" style="text-align:center;">
+      <a href="/login" class="text-primary">Kembali ke login</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

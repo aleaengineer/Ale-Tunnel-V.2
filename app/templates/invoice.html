@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}{{ invoice.title }} — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:2rem; max-width:920px;">
+  <div class="flex justify-between items-center wrap gap-2 mb-4 no-print">
+    <div>
+      <h2 style="margin:0;">{{ invoice.title }}</h2>
+      <div class="text-sm text-muted">Pratinjau invoice. Gunakan tombol cetak untuk simpan PDF.</div>
+    </div>
+    <div class="flex gap-2 wrap">
+      <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Cetak / Simpan PDF</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="copyText(window.location.href)">Copy Link</button>
+      <a href="/orders" class="btn btn-outline btn-sm">← Riwayat</a>
+    </div>
+  </div>
+
+  <div class="invoice-paper glass card" style="padding:32px; color:var(--text);">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:24px; flex-wrap:wrap; padding-bottom:24px; border-bottom:1px solid var(--border); margin-bottom:24px;">
+      <div style="display:flex; gap:14px; align-items:flex-start;">
+        <img src="/static/logo.png" alt="{{ settings.brand_name }}" style="width:58px;height:58px;object-fit:contain;">
+        <div>
+          <div style="font-size:28px; font-weight:800; line-height:1.1; color:var(--text);">{{ settings.brand_name }}</div>
+          <div style="font-size:13px; color:var(--muted); margin-top:6px;">VPN Remote MikroTik (L2TP/SSTP)</div>
+          <div style="font-size:13px; color:var(--muted);">Host: {{ settings.server_host }}</div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:34px; font-weight:800; letter-spacing:0.04em; color:var(--text); line-height:1;">INVOICE</div>
+        {% if invoice.kind == 'deposit' %}
+          <div style="font-size:14px; color:var(--text); margin-top:10px; font-weight:600;">No. <span class="mono">TRX-{{ invoice.row.id }}-{{ invoice.row.created_at|trxdate }}</span></div>
+        {% else %}
+          <div style="font-size:14px; color:var(--text); margin-top:10px; font-weight:600;">No. <span class="mono">PF-{{ invoice.row.id }}-{{ invoice.row.created_at|trxdate }}</span></div>
+        {% endif %}
+        <div style="font-size:13px; color:var(--muted); margin-top:4px;">Tanggal: {{ invoice.row.created_at }} UTC</div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; margin-bottom:28px;">
+      <div style="min-width:240px;">
+        <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px;">Tagihan Kepada</div>
+        <div style="font-size:16px; font-weight:700; color:var(--text);">{{ invoice.row.full_name }}</div>
+        <div style="font-size:13px; color:var(--muted); margin-top:4px;">Username: {{ invoice.row.username }}</div>
+        <div style="font-size:13px; color:var(--muted);">Email: {{ invoice.row.email }}</div>
+      </div>
+      <div style="min-width:260px;">
+        <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px;">Info Invoice</div>
+        {% if invoice.kind == 'deposit' %}
+          <div style="display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:4px 0;"><span style="color:var(--muted);">Metode</span><span style="color:var(--text); font-weight:600;">{{ invoice.row.payment_method }}</span></div>
+          <div style="display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:4px 0;"><span style="color:var(--muted);">Pengirim</span><span style="color:var(--text);">{{ invoice.row.sender_name }}</span></div>
+          <div style="display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:4px 0;"><span style="color:var(--muted);">Status</span><span style="color:var(--text); font-weight:700;">{% if invoice.row.status == 'approved' %}LUNAS{% elif invoice.row.status == 'pending' %}MENUNGGU VERIFIKASI{% else %}DITOLAK{% endif %}</span></div>
+        {% else %}
+          <div style="display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:4px 0;"><span style="color:var(--muted);">Layanan</span><span style="color:var(--text); font-weight:600;">Port Forward</span></div>
+          <div style="display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:4px 0;"><span style="color:var(--muted);">Masa Aktif s/d</span><span style="color:var(--text);" class="mono">{{ invoice.row.expires_at }} UTC</span></div>
+          <div style="display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:4px 0;"><span style="color:var(--muted);">Status</span><span style="color:var(--text); font-weight:700;">{% if invoice.row.status == 'active' %}AKTIF{% else %}{{ invoice.row.status|upper }}{% endif %}</span></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <table style="width:100%; border-collapse:collapse; margin-bottom:24px; font-size:14px;">
+      <thead>
+        <tr style="background:var(--bg-soft);">
+          <th style="text-align:left; padding:12px 10px; border-bottom:1px solid var(--border); color:var(--text); font-size:12px; text-transform:uppercase; letter-spacing:.05em; width:56px;">No</th>
+          <th style="text-align:left; padding:12px 10px; border-bottom:1px solid var(--border); color:var(--text); font-size:12px; text-transform:uppercase; letter-spacing:.05em;">Deskripsi</th>
+          <th style="text-align:left; padding:12px 10px; border-bottom:1px solid var(--border); color:var(--text); font-size:12px; text-transform:uppercase; letter-spacing:.05em;">Detail</th>
+          <th style="text-align:right; padding:12px 10px; border-bottom:1px solid var(--border); color:var(--text); font-size:12px; text-transform:uppercase; letter-spacing:.05em; width:160px;">Jumlah</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if invoice.kind == 'deposit' %}
+        <tr>
+          <td style="padding:14px 10px; border-bottom:1px solid var(--border); vertical-align:top;">1</td>
+          <td style="padding:14px 10px; border-bottom:1px solid var(--border); vertical-align:top;">
+            <div style="font-weight:600; color:var(--text);">Top-up Saldo</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">Penambahan saldo akun</div>
+          </td>
+          <td style="padding:14px 10px; border-bottom:1px solid var(--border); vertical-align:top; font-size:13px; color:var(--muted); line-height:1.7;">
+            Metode: {{ invoice.row.payment_method }}<br>
+            Pengirim: {{ invoice.row.sender_name }}{% if invoice.row.note %}<br>Catatan: {{ invoice.row.note }}{% endif %}
+          </td>
+          <td style="padding:14px 10px; border-bottom:1px solid var(--border); vertical-align:top; text-align:right; font-weight:700; color:var(--text);">{{ invoice.row.amount | idr }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td style="padding:14px 10px; border-bottom:1px solid var(--border); vertical-align:top;">1</td>
+          <td style="padding:14px 10px; border-bottom:1px solid var(--border); vertical-align:top;">
+            <div style="font-weight:600; color:var(--text);">Port Forward VPN Remote</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">{{ invoice.row.service_name }} (30 Hari)</div>
+          </td>
+          <td style="padding:14px 10px; border-bottom:1px solid var(--border); vertical-align:top; font-size:13px; color:var(--muted); line-height:1.7;">
+            Akun VPN: {{ invoice.row.account_label }} ({{ invoice.row.ppp_username }})<br>
+            VPN IP: <span class="mono">{{ invoice.row.vpn_ip }}</span><br>
+            Remote: <span class="mono">{{ settings.server_host }}:{{ invoice.row.public_port }}</span> → <span class="mono">:{{ invoice.row.target_port }}</span><br>
+            Berlaku s/d: <span class="mono">{{ invoice.row.expires_at }} UTC</span>
+          </td>
+          <td style="padding:14px 10px; border-bottom:1px solid var(--border); vertical-align:top; text-align:right; font-weight:700; color:var(--text);">{{ invoice.row.price_paid | idr }}</td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    <div style="display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; align-items:flex-start;">
+      <div style="max-width:460px;">
+        <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px;">Catatan</div>
+        <div style="font-size:13px; color:var(--muted); line-height:1.8;">
+          Terima kasih telah menggunakan layanan {{ settings.brand_name }}.<br>
+          Invoice ini dibuat otomatis oleh sistem dan sah sebagai bukti transaksi.
+        </div>
+      </div>
+      <div style="min-width:280px;">
+        <div style="display:flex; justify-content:space-between; gap:16px; padding:8px 0; font-size:14px;">
+          <span style="color:var(--muted);">Subtotal</span>
+          <span style="color:var(--text);">{% if invoice.kind == 'deposit' %}{{ invoice.row.amount | idr }}{% else %}{{ invoice.row.price_paid | idr }}{% endif %}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:16px; padding:8px 0; font-size:14px; border-bottom:1px solid var(--border);">
+          <span style="color:var(--muted);">Biaya Lain</span>
+          <span style="color:var(--text);">Rp 0</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:16px; padding:12px 0 0; font-size:18px; font-weight:800;">
+          <span style="color:var(--text);">Total</span>
+          <span style="color:var(--text);">{% if invoice.kind == 'deposit' %}{{ invoice.row.amount | idr }}{% else %}{{ invoice.row.price_paid | idr }}{% endif %}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.invoice-paper { font-family: Arial, Helvetica, sans-serif; }
+@media print {
+  .navbar, .bottombar, footer, .no-print { display:none !important; }
+  html, body { background:#fff !important; background-image:none !important; margin:0 !important; padding:0 !important; color:#111 !important; }
+  body::before, body::after { display:none !important; content:none !important; }
+  .container { max-width:100% !important; padding:0 !important; margin:0 !important; }
+  .invoice-paper { border:none !important; box-shadow:none !important; padding:0 !important; border-radius:0 !important; background:#fff !important; color:#111 !important; }
+  .invoice-paper * { color:#111 !important; background:transparent !important; background-image:none !important; box-shadow:none !important; text-shadow:none !important; }
+  .invoice-paper .text-muted { color:#555 !important; }
+  .table-wrap { border:1px solid #ccc !important; }
+  th, td { border-color:#ddd !important; }
+  a { color:inherit !important; text-decoration:none !important; }
+}
+@page { margin: 14mm; }
+</style>
+{% endblock %}

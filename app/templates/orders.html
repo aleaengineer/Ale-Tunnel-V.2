@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Order — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:2rem;">
+  <div class="flex justify-between items-center wrap gap-2 mb-4">
+    <div>
+      <h2 style="margin:0;">Riwayat Order / Invoice</h2>
+      <div class="text-sm text-muted">Ringkasan order port, top-up, dan transaksi saldo Anda.</div>
+    </div>
+    <a href="/dashboard" class="btn btn-outline btn-sm">← Dashboard</a>
+  </div>
+
+  {% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+  {% if err %}<div class="alert alert-error">{{ err }}</div>{% endif %}
+
+  <div class="glass card mt-6">
+    <h3 style="margin:0 0 0.5rem;">Order Port Forward</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Order</th><th>Layanan</th><th>Akun VPN</th><th>Remote</th><th>Masa Aktif</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% if not forwards %}<tr><td colspan="6" class="text-muted">Belum ada order port.</td></tr>{% endif %}
+          {% for pf in forwards %}
+          <tr>
+            <td class="mono text-xs">
+              <a href="/invoice/port/{{ pf.id }}" class="text-primary">PF-{{ pf.id }}-{{ pf.created_at|trxdate }}</a>
+            </td>
+            <td>{{ pf.service_name }}<br><span class="text-xs text-muted">Target :{{ pf.target_port }}</span></td>
+            <td class="text-xs">{{ pf.account_label }}<br><span class="mono text-muted">{{ pf.vpn_ip }}</span></td>
+            <td class="mono text-xs">{{ settings.server_host }}:{{ pf.public_port }}</td>
+            <td class="text-xs mono">{{ pf.created_at }}<br>s/d {{ pf.expires_at }}</td>
+            <td>
+              {% if pf.status == 'active' %}<span class="badge badge-green">Aktif</span>
+              {% else %}<span class="badge badge-red">{{ pf.status }}</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid grid-2 mt-6">
+    <div class="glass card">
+      <h3 style="margin:0 0 0.5rem;">Riwayat Top-Up</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>No. Order</th><th>Nominal</th><th>Metode</th><th>Status</th></tr></thead>
+          <tbody>
+            {% if not deposits %}<tr><td colspan="4" class="text-muted">Belum ada top-up.</td></tr>{% endif %}
+            {% for d in deposits %}
+            <tr>
+              <td class="mono text-xs">
+                <a href="/invoice/deposit/{{ d.id }}" class="text-primary">TRX-{{ d.id }}-{{ d.created_at|trxdate }}</a>
+                <br><span class="text-muted">{{ d.created_at }}</span>
+              </td>
+              <td><strong>{{ d.amount | idr }}</strong></td>
+              <td class="text-xs">{{ d.payment_method }}</td>
+              <td>
+                {% if d.status == 'approved' %}<span class="badge badge-green">Disetujui</span>
+                {% elif d.status == 'pending' %}<span class="badge badge-warn">Pending</span>
+                {% else %}<span class="badge badge-red">Ditolak</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="glass card">
+      <h3 style="margin:0 0 0.5rem;">Transaksi Saldo</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Waktu</th><th>Nominal</th><th>Keterangan</th></tr></thead>
+          <tbody>
+            {% if not txs %}<tr><td colspan="3" class="text-muted">Belum ada transaksi.</td></tr>{% endif %}
+            {% for t in txs %}
+            <tr>
+              <td class="text-xs mono">{{ t.created_at }}</td>
+              <td class="text-xs {% if t.amount >= 0 %}text-primary{% else %}text-danger{% endif %}"><strong>{{ t.amount | idr }}</strong></td>
+              <td class="text-xs">{{ t.description }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

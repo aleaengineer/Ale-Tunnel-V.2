@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:2rem;">
+  <div class="flex justify-between items-center wrap gap-2 mb-4">
+    <div>
+      <h2 style="margin:0;">Panel Admin {{ settings.brand_name }}</h2>
+      <div class="text-sm text-muted">Verifikasi pembayaran manual, monitor CHR, dan kelola layanan.</div>
+    </div>
+    <div class="flex items-center gap-2 wrap">
+      {% if chr_status.online %}
+        <span class="badge badge-green">CHR Online • v{{ chr_status.resource.get('version', '-') }} • CPU {{ chr_status.resource.get('cpu-load', '-') }}%</span>
+      {% else %}
+        <span class="badge badge-red">CHR Offline / Tidak Terjangkau</span>
+      {% endif %}
+      <a href="/admin/health" class="btn btn-outline btn-sm">Health CHR</a>
+      <form method="post" action="/admin/chr/sync-all">
+        <button type="submit" class="btn btn-outline btn-sm">Sync Semua ke CHR</button>
+      </form>
+    </div>
+  </div>
+
+  {% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+  {% if err %}<div class="alert alert-error">{{ err }}</div>{% endif %}
+
+  <!-- Stats -->
+  <div class="grid grid-4">
+    <div class="glass card">
+      <div class="text-xs text-muted">Top-Up Menunggu Verifikasi</div>
+      <div class="stat-num text-primary mt-1">{{ stats.pending_deposits }}</div>
+    </div>
+    <div class="glass card">
+      <div class="text-xs text-muted">Total Pelanggan</div>
+      <div class="stat-num mt-1">{{ stats.users }}</div>
+    </div>
+    <div class="glass card">
+      <div class="text-xs text-muted">VPN / Port Aktif</div>
+      <div class="stat-num mt-1">{{ stats.accounts }} / {{ stats.forwards }}</div>
+    </div>
+    <div class="glass card">
+      <div class="text-xs text-muted">Total Top-Up Disetujui</div>
+      <div class="stat-num mt-1">{{ stats.revenue | idr }}</div>
+    </div>
+  </div>
+
+  <!-- Pending Manual Deposits -->
+  <div class="glass card mt-6">
+    <h3 style="margin:0 0 0.4rem;">Antrean Verifikasi Pembayaran Manual</h3>
+    <p class="text-xs text-muted">Periksa mutasi transfer masuk sebelum menekan Setujui. Saldo akan otomatis bertambah setelah disetujui.</p>
+    <div class="table-wrap mt-3">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>User</th>
+            <th>Nominal</th>
+            <th>Metode &amp; Pengirim</th>
+            <th>Bukti</th>
+            <th>Catatan / Waktu</th>
+            <th>Verifikasi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if not pending_deposits %}
+            <tr><td colspan="7" class="text-muted">Tidak ada top-up yang menunggu verifikasi.</td></tr>
+          {% endif %}
+          {% for d in pending_deposits %}
+            <tr>
+              <td class="mono text-xs"><a href="/invoice/deposit/{{ d.id }}" class="text-primary">TRX-{{ d.id }}-{{ d.created_at|trxdate }}</a></td>
+              <td><strong>{{ d.username }}</strong><br><span class="text-xs text-muted">{{ d.whatsapp or d.email }}</span></td>
+              <td><strong class="text-primary">{{ d.amount | idr }}</strong></td>
+              <td class="text-xs">{{ d.payment_method }}<br><strong>{{ d.sender_name }}</strong></td>
+              <td class="text-xs">
+                {% if d.proof_image %}
+                  <a href="/uploads/{{ d.proof_image }}" target="_blank" class="btn btn-outline btn-sm">Lihat Bukti</a>
+                {% else %}
+                  <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+              <td class="text-xs">{{ d.note or '-' }}<br><span class="mono text-muted">{{ d.created_at }}</span></td>
+              <td>
+                <div class="flex gap-2 wrap">
+                  <form method="post" action="/admin/deposits/{{ d.id }}/approve" class="flex gap-1">
+                    <input type="text" name="admin_note" placeholder="Catatan" value="Dana masuk" style="width:110px; padding:0.35rem 0.5rem; font-size:0.76rem;">
+                    <button type="submit" class="btn btn-primary btn-sm">Setujui</button>
+                  </form>
+                  <form method="post" action="/admin/deposits/{{ d.id }}/reject" class="flex gap-1">
+                    <input type="text" name="admin_note" placeholder="Alasan" value="Dana belum masuk" style="width:110px; padding:0.35rem 0.5rem; font-size:0.76rem;">
+                    <button type="submit" class="btn btn-danger btn-sm">Tolak</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Users & VPN Monitor -->
+  <div class="grid grid-2 mt-6">
+    <div class="glass card">
+      <h3 style="margin:0 0 0.5rem;">Kelola Pelanggan</h3>
+      <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+        <table>
+          <thead><tr><th>User</th><th>Saldo</th><th>Adjust Saldo (+/-)</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td>
+                  <strong>{{ u.username }}</strong>
+                  {% if u.role == 'admin' %}<span class="badge badge-green">Admin</span>{% endif %}
+                  <div class="text-xs text-muted">{{ u.email }}</div>
+                </td>
+                <td class="mono"><strong>{{ u.balance | idr }}</strong></td>
+                <td>
+                  <form method="post" action="/admin/users/{{ u.id }}/balance" class="flex gap-1">
+                    <input type="number" name="delta" required placeholder="+10000 / -2000" style="width:115px; padding:0.35rem 0.5rem; font-size:0.76rem;">
+                    <button type="submit" class="btn btn-outline btn-sm">Set</button>
+                  </form>
+                </td>
+                <td>
+                  {% if u.id != user.id %}
+                    <form method="post" action="/admin/users/{{ u.id }}/toggle">
+                      <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline{% else %}btn-danger{% endif %}">
+                        {{ 'Aktif' if u.is_active else 'Nonaktif' }}
+                      </button>
+                    </form>
+                  {% else %}
+                    <span class="badge badge-green">Anda</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="glass card">
+      <h3 style="margin:0 0 0.5rem;">Riwayat Verifikasi Top-Up</h3>
+      <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+        <table>
+          <thead><tr><th>#</th><th>User</th><th>Nominal</th><th>Status</th><th>Catatan</th></tr></thead>
+          <tbody>
+            {% if not recent_deposits %}<tr><td colspan="5" class="text-muted">Belum ada riwayat.</td></tr>{% endif %}
+            {% for d in recent_deposits %}
+              <tr>
+                <td class="mono text-xs"><a href="/invoice/deposit/{{ d.id }}" class="text-primary">TRX-{{ d.id }}-{{ d.created_at|trxdate }}</a></td>
+                <td class="text-xs">{{ d.username }}</td>
+                <td class="text-xs"><strong>{{ d.amount | idr }}</strong></td>
+                <td>
+                  {% if d.status == 'approved' %}<span class="badge badge-green">Disetujui</span>
+                  {% else %}<span class="badge badge-red">Ditolak</span>{% endif %}
+                </td>
+                <td class="text-xs text-muted">{{ d.admin_note }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monitor Accounts & Ports -->
+  <div class="grid grid-2 mt-6">
+    <div class="glass card">
+      <h3 style="margin:0 0 0.5rem;">Akun VPN Tunnel (Live CHR)</h3>
+      <div class="table-wrap" style="max-height:340px; overflow-y:auto;">
+        <table>
+          <thead><tr><th>Owner</th><th>PPP User / IP</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {% if not accounts %}<tr><td colspan="4" class="text-muted">Belum ada akun VPN.</td></tr>{% endif %}
+            {% for acc in accounts %}
+              <tr>
+                <td class="text-xs"><strong>{{ acc.username }}</strong><br>{{ acc.label }}</td>
+                <td class="text-xs mono">{{ acc.ppp_username }}<br>{{ acc.vpn_ip }}</td>
+                <td>
+                  {% if acc.is_online %}<span class="badge badge-green">ONLINE ({{ acc.uptime }})</span>
+                  {% else %}<span class="badge badge-muted">OFFLINE</span>{% endif %}
+                </td>
+                <td>
+                  <form method="post" action="/vpn-accounts/{{ acc.id }}/delete" onsubmit="return confirm('Hapus akun VPN ini?');">
+                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="glass card">
+      <h3 style="margin:0 0 0.5rem;">Daftar Port Forward Pelanggan</h3>
+      <div class="table-wrap" style="max-height:340px; overflow-y:auto;">
+        <table>
+          <thead><tr><th>User</th><th>Forward</th><th>Layanan</th><th>Expired</th></tr></thead>
+          <tbody>
+            {% if not forwards %}<tr><td colspan="4" class="text-muted">Belum ada port forward.</td></tr>{% endif %}
+            {% for pf in forwards %}
+              <tr>
+                <td class="text-xs">{{ pf.username }}</td>
+                <td class="text-xs mono">:{{ pf.public_port }} → {{ pf.vpn_ip }}:{{ pf.target_port }}</td>
+                <td class="text-xs">{{ pf.service_name }}</td>
+                <td class="text-xs mono">
+                  {% if pf.status == 'active' %}<span class="badge badge-green">Aktif</span>
+                  {% else %}<span class="badge badge-red">{{ pf.status }}</span>{% endif %}
+                  <div class="mt-1">{{ pf.expires_at }}</div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

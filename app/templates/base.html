@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <title>{% block title %}{{ settings.brand_name }} — VPN Remote MikroTik{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css?v=14">
+  <script src="/static/app.js?v=7"></script>
+</head>
+<body class="{% if user %}has-bottombar{% endif %}">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="{% if user %}{% if user.role == 'admin' %}/admin{% else %}/dashboard{% endif %}{% else %}/{% endif %}" class="brand">
+        <img src="/static/logo.png" alt="{{ settings.brand_name }}" style="width:46px;height:46px;object-fit:contain;display:block;">
+        <span>{{ settings.brand_name }}</span>
+      </a>
+      <div class="nav-actions">
+        <button type="button" class="btn-icon" onclick="toggleTheme()" title="Ganti Tema Terang/Gelap">◐</button>
+        {% if user %}
+          {% if user.role == 'admin' %}
+            <a href="/admin" class="btn btn-primary btn-sm">Admin Panel</a>
+            <a href="/admin/settings" class="btn btn-outline btn-sm">Pengaturan</a>
+            <a href="/logout" class="btn btn-outline btn-sm">Keluar</a>
+          {% else %}
+            <a href="/order" class="btn btn-primary btn-sm">+ Order</a>
+            <a href="/topup" class="btn btn-outline btn-sm">Topup</a>
+            <a href="/orders" class="btn btn-outline btn-sm">Riwayat</a>
+            <a href="/traffic" class="btn btn-outline btn-sm">Trafik</a>
+            <a href="/dashboard" class="btn btn-outline btn-sm">Dashboard</a>
+            <a href="/logout" class="btn btn-outline btn-sm">Keluar</a>
+          {% endif %}
+        {% else %}
+          <a href="/login" class="btn btn-outline btn-sm">Masuk</a>
+          <a href="/register" class="btn btn-primary btn-sm">Daftar</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container flex justify-between items-center wrap gap-2">
+      <div>&copy; 2026 {{ settings.brand_name }} — Layanan VPN Remote MikroTik.</div>
+      <div class="mono text-xs"><a href="/status" class="text-muted" style="text-decoration:underline;">Status Layanan</a></div>
+    </div>
+  </footer>
+
+  {% if user %}
+  <nav class="bottombar">
+    {% if user.role == 'admin' %}
+      <a href="/admin" class="bottombar-item">
+        <span class="bottombar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span>
+        <span class="bottombar-label">Admin</span>
+      </a>
+      <a href="/admin/settings" class="bottombar-item">
+        <span class="bottombar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8.2l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.2.6z"/></svg></span>
+        <span class="bottombar-label">Pengaturan</span>
+      </a>
+      <a href="/logout" class="bottombar-item">
+        <span class="bottombar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span>
+        <span class="bottombar-label">Keluar</span>
+      </a>
+    {% else %}
+      <a href="/dashboard" class="bottombar-item">
+        <span class="bottombar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span>
+        <span class="bottombar-label">Dashboard</span>
+      </a>
+      <a href="/order" class="bottombar-item">
+        <span class="bottombar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></span>
+        <span class="bottombar-label">Order</span>
+      </a>
+      <a href="/topup" class="bottombar-item">
+        <span class="bottombar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18v10H3z"/><path d="M7 12h.01M3 10h18"/></svg></span>
+        <span class="bottombar-label">Topup</span>
+      </a>
+      <a href="/orders" class="bottombar-item">
+        <span class="bottombar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg></span>
+        <span class="bottombar-label">Riwayat</span>
+      </a>
+      <a href="/traffic" class="bottombar-item">
+        <span class="bottombar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg></span>
+        <span class="bottombar-label">Trafik</span>
+      </a>
+      <a href="/logout" class="bottombar-item">
+        <span class="bottombar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span>
+        <span class="bottombar-label">Keluar</span>
+      </a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</body>
+</html>

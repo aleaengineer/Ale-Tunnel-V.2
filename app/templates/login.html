@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Masuk — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="glass card auth-card">
+    <h2 style="margin:0;">Masuk Panel</h2>
+    <p class="text-sm text-muted mt-1">Masuk ke akun {{ settings.brand_name }} Anda.</p>
+
+    {% if msg %}<div class="alert alert-success mt-3">{{ msg }}</div>{% endif %}
+    {% if err %}<div class="alert alert-error mt-3">{{ err }}</div>{% endif %}
+
+    <form method="post" action="/login" class="mt-4">
+      <div class="form-group">
+        <label>Username atau Email</label>
+        <input type="text" name="identity" required autofocus placeholder="username atau email">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" required placeholder="••••••••">
+      </div>
+      {% if turnstile_enabled %}
+      <div class="form-group">
+        <label>Verifikasi</label>
+        <div class="cf-turnstile" data-sitekey="{{ settings.turnstile_site_key }}" data-theme="auto"></div>
+      </div>
+      {% else %}
+      <div class="form-group">
+        <label>Captcha: {{ captcha_q }}</label>
+        <input type="text" name="captcha" required placeholder="Jawaban" autocomplete="off">
+      </div>
+      {% endif %}
+      <button type="submit" class="btn btn-primary" style="width:100%;">Masuk</button>
+    </form>
+    {% if turnstile_enabled %}
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    {% endif %}
+
+    <div class="text-xs text-muted mt-4" style="text-align:center;">
+      Belum punya akun? <a href="/register" class="text-primary" style="font-weight:600;">Daftar sekarang</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
