@@ -74,7 +74,7 @@ code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Con
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 1.25rem;
+  padding: 0 1.75rem;
 }
 
 /* Topbar */
@@ -213,7 +213,7 @@ html.dark .brand .logo-light { display: none; }
     height: 32px;
     flex: 0 0 32px;
   }
-  .container { padding: 0 1rem; }
+  .container { padding: 0 1.1rem; }
   .card { padding: .9rem; }
   .stat-num { font-size: 1.35rem; }
   .hero h1 { font-size: 1.9rem; }
@@ -492,7 +492,7 @@ pre { white-space: pre-wrap; word-break: break-word; overflow-x: auto; max-width
 .mono { overflow-wrap: anywhere; word-break: break-word; }
 input, select, textarea, button { max-width: 100%; }
 @media (max-width: 640px) {
-  .container { width: min(1120px, calc(100% - 1rem)); }
+  .container { width: 100%; padding: 0 1.25rem; }
   .card { padding: .9rem; }
   table { font-size: 0.8rem; }
   th, td { padding: 0.6rem 0.5rem; }
