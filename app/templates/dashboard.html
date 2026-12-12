@@ -138,6 +138,9 @@
                 <span class="badge badge-muted mono">IP Tunnel: {{ acc.vpn_ip }}</span>
                 <span class="badge badge-muted mono">User: {{ acc.ppp_username }}</span>
                 <span class="badge badge-muted mono">Pass: {{ acc.ppp_password }}</span>
+                {% if acc.expires_at %}<span class="badge {% if acc.status == 'expired' %}badge-red{% else %}badge-warn{% endif %}">Masa Aktif s/d {{ acc.expires_at }}</span>{% endif %}
+                {% if acc.port_limit and acc.port_limit > 0 %}<span class="badge badge-muted">Limit Port: {{ acc.port_limit }}</span>{% endif %}
+                {% if acc.status == 'expired' %}<span class="badge badge-red">EXPIRED</span>{% endif %}
               </div>
               <div class="flex gap-2 wrap items-center">
                 <details>

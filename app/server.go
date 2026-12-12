@@ -22,6 +22,8 @@ func NewMux() *http.ServeMux {
 	mux.HandleFunc("/login/2fa", login2FAHandler)
 	mux.HandleFunc("/invoice/", invoicePage)
 	mux.HandleFunc("/register", registerHandler)
+	mux.HandleFunc("/forgot-password", forgotPasswordHandler)
+	mux.HandleFunc("/reset-password", resetPasswordHandler)
 	mux.HandleFunc("/logout", logout)
 	mux.HandleFunc("/dashboard", dashboardPage)
 	mux.HandleFunc("/order", orderPage)
@@ -37,6 +39,7 @@ func NewMux() *http.ServeMux {
 
 	mux.HandleFunc("/account/password", changePassword)
 	mux.HandleFunc("/admin", adminPage)
+	mux.HandleFunc("/admin/audit", adminAuditPage)
 	mux.HandleFunc("/admin/", adminAction)
 
 	return mux

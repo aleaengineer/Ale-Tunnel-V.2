@@ -120,6 +120,19 @@ func buildHealthData(settings map[string]string) map[string]any {
 	return health
 }
 
+func adminAuditPage(w http.ResponseWriter, r *http.Request) {
+	user, ok := getCurrentUser(w, r)
+	if !ok { http.Redirect(w, r, "/login", http.StatusSeeOther); return }
+	if user.Role != "admin" { http.Error(w, "forbidden", 403); return }
+	db, err := OpenDB(); if err != nil { http.Error(w,"db",500); return }; defer db.Close()
+	settings, _ := getSettings(db)
+	logs, _ := queryMaps(db, "SELECT * FROM audit_logs ORDER BY id DESC LIMIT 200")
+	msg, errMsg := readFlash(w, r)
+	renderTemplate(w, "admin_audit.html", map[string]any{
+		"user": userToMap(user), "settings": settings, "logs": logs, "msg": msg, "err": errMsg,
+	})
+}
+
 func adminHealthPage(w http.ResponseWriter, r *http.Request, user *User) {
 	db, err := OpenDB(); if err != nil { http.Error(w,"db",500); return }; defer db.Close()
 	settings,_ := getSettings(db)
@@ -182,6 +195,7 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 			settings, _ := getSettings(db)
 			u, _ := queryMap(db, "SELECT username FROM users WHERE id = ?", asInt(dep["user_id"]))
 			sendTelegram(settings, fmt.Sprintf("✅ Top-up disetujui\nOrder: TRX-%d-%s\nUser: %s\nNominal: %s\nMetode: %s", id, depositDateCode(asStr(dep["created_at"])), asStr(u["username"]), formatIDR(asInt(dep["amount"])), asStr(dep["payment_method"])) )
+			logAudit(db, r, user, "deposit_approve", "deposit", fmt.Sprint(id), fmt.Sprintf("user=%s amount=%s", asStr(u["username"]), formatIDR(asInt(dep["amount"]))))
 			db.Close()
 			redirectWithMsg(w,r,"/admin", fmt.Sprintf("Top-up #%d (%s) disetujui.", id, formatIDR(asInt(dep["amount"]))), ""); return
 		}
@@ -192,6 +206,7 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 			settings, _ := getSettings(db)
 			u, _ := queryMap(db, "SELECT username FROM users WHERE id = ?", asInt(dep["user_id"]))
 			sendTelegram(settings, fmt.Sprintf("❌ Top-up ditolak\nOrder: TRX-%d-%s\nUser: %s\nNominal: %s\nAlasan: %s", id, depositDateCode(asStr(dep["created_at"])), asStr(u["username"]), formatIDR(asInt(dep["amount"])), note))
+			logAudit(db, r, user, "deposit_reject", "deposit", fmt.Sprint(id), fmt.Sprintf("user=%s amount=%s reason=%s", asStr(u["username"]), formatIDR(asInt(dep["amount"])), note))
 			db.Close()
 			redirectWithMsg(w,r,"/admin", fmt.Sprintf("Top-up #%d ditolak.", id), ""); return
 		}
@@ -212,6 +227,7 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 			actualDelta := newBal - asInt(urow["balance"])
 			db.Exec("UPDATE users SET balance = ? WHERE id = ?", newBal, id)
 			db.Exec("INSERT INTO transactions (user_id, tx_type, amount, description, created_at) VALUES (?, 'admin_adjust', ?, ?, ?)", id, actualDelta, reason, utcNowISO())
+			logAudit(db, r, user, "user_balance_adjust", "user", fmt.Sprint(id), fmt.Sprintf("username=%s delta=%d new_balance=%d reason=%s", asStr(urow["username"]), actualDelta, newBal, reason))
 			db.Close()
 			redirectWithMsg(w,r,"/admin", fmt.Sprintf("Saldo %s diperbarui menjadi %s.", asStr(urow["username"]), formatIDR(newBal)), ""); return
 		}
@@ -219,6 +235,7 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 			if user.ID == id { db.Close(); redirectWithMsg(w,r,"/admin","","Tidak dapat menonaktifkan akun admin sendiri."); return }
 			newState := 0; if asInt(urow["is_active"]) == 0 { newState = 1 }
 			db.Exec("UPDATE users SET is_active = ? WHERE id = ?", newState, id)
+			logAudit(db, r, user, "user_toggle_active", "user", fmt.Sprint(id), fmt.Sprintf("username=%s is_active=%d", asStr(urow["username"]), newState))
 			db.Close()
 			redirectWithMsg(w,r,"/admin", fmt.Sprintf("Status user %s diperbarui.", asStr(urow["username"])), ""); return
 		}
@@ -244,6 +261,7 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 			if sec == "" { db.Close(); redirectWithMsg(w,r,"/admin/settings","","Generate secret 2FA dulu."); return }
 			if !verifyTOTP(sec, code) { db.Close(); redirectWithMsg(w,r,"/admin/settings","","Kode 2FA tidak valid. Pastikan waktu server/HP sinkron."); return }
 			db.Exec("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", "admin_totp_enabled", "1")
+			logAudit(db, r, user, "admin_2fa_enable", "admin", fmt.Sprint(user.ID), "2FA enabled")
 			db.Close()
 			sendTelegram(settings, fmt.Sprintf("🔐 2FA admin diaktifkan\nWaktu: %s UTC", utcNowISO()))
 			redirectWithMsg(w,r,"/admin/settings","2FA admin berhasil diaktifkan.",""); return
@@ -254,6 +272,7 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 				db.Close(); redirectWithMsg(w,r,"/admin/settings","","Kode 2FA tidak valid untuk menonaktifkan."); return
 			}
 			db.Exec("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", "admin_totp_enabled", "0")
+			logAudit(db, r, user, "admin_2fa_disable", "admin", fmt.Sprint(user.ID), "2FA disabled")
 			db.Close()
 			sendTelegram(settings, fmt.Sprintf("⚠️ 2FA admin dinonaktifkan\nWaktu: %s UTC", utcNowISO()))
 			redirectWithMsg(w,r,"/admin/settings","2FA admin dinonaktifkan.",""); return
@@ -270,6 +289,7 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 			redirectWithMsg(w,r,"/admin/settings","","Telegram belum aktif / token/chat ID kosong."); return
 		}
 		sendTelegram(settings, fmt.Sprintf("🔔 Test notifikasi Ale Tunnel\nWaktu: %s UTC\nStatus: Telegram terhubung.", utcNowISO()))
+		db2, _ := OpenDB(); if db2 != nil { logAudit(db2, r, user, "telegram_test", "settings", "telegram", "Test notification sent"); db2.Close() }
 		redirectWithMsg(w,r,"/admin/settings","Test notifikasi Telegram dikirim (cek bot/group).",""); return
 	}
 
@@ -286,6 +306,8 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 			"port_range_start": strings.TrimSpace(r.FormValue("port_range_start")),
 			"port_range_end": strings.TrimSpace(r.FormValue("port_range_end")),
 			"price_per_port_30d": strings.TrimSpace(r.FormValue("price_per_port_30d")),
+			"vpn_account_days": strings.TrimSpace(r.FormValue("vpn_account_days")),
+			"vpn_port_limit": strings.TrimSpace(r.FormValue("vpn_port_limit")),
 			"bank_info": strings.TrimSpace(r.FormValue("bank_info")),
 			"admin_whatsapp": strings.TrimSpace(r.FormValue("admin_whatsapp")),
 			"chr_host": strings.TrimSpace(r.FormValue("chr_host")),
@@ -319,6 +341,7 @@ func adminAction(w http.ResponseWriter, r *http.Request) {
 				db.Exec("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", "pay_qris_image", fn)
 			}
 		}
+		logAudit(db, r, user, "settings_update", "settings", "main", "Admin updated settings")
 		db.Close()
 		redirectWithMsg(w,r,"/admin/settings","Pengaturan server & harga berhasil disimpan.",""); return
 	}

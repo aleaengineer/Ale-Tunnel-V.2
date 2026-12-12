@@ -20,6 +20,7 @@
         {% if user %}
           {% if user.role == 'admin' %}
             <a href="/admin" class="btn btn-primary btn-sm">Admin Panel</a>
+            <a href="/admin/audit" class="btn btn-outline btn-sm">Audit Log</a>
             <a href="/admin/settings" class="btn btn-outline btn-sm">Pengaturan</a>
             <a href="/logout" class="btn btn-outline btn-sm">Keluar</a>
           {% else %}

@@ -165,6 +165,9 @@ func createVPNAccount(w http.ResponseWriter, r *http.Request) {
 		db.QueryRow("SELECT balance FROM users WHERE id = ?", user.ID).Scan(&balance)
 		db.Close()
 		if balance < price { redirectWithMsg(w,r,"/dashboard","",fmt.Sprintf("Saldo tidak cukup (butuh %s). Silakan top-up manual terlebih dahulu.", formatIDR(price))); return }
+		// quota sanity (new account will have 1 port)
+		limit := atoiSafe(settings["vpn_port_limit"], 0)
+		if limit > 0 && limit < 1 { redirectWithMsg(w,r,"/dashboard","","Batas port akun VPN tidak valid."); return }
 	}
 
 	db, err := OpenDB(); if err != nil { http.Error(w,"db",500); return }
@@ -180,8 +183,13 @@ func createVPNAccount(w http.ResponseWriter, r *http.Request) {
 		if exists == 0 { break }
 		pppUser = fmt.Sprintf("%s-%d", baseUser, i)
 	}
-	res, err := db.Exec(`INSERT INTO vpn_accounts (user_id, label, ppp_username, ppp_password, protocol, vpn_ip, status, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, 'active', ?)`, user.ID, label, pppUser, pppPassword, protocol, vpnIP, utcNowISO())
+	vpnDays := atoiSafe(settings["vpn_account_days"], 30)
+	if vpnDays <= 0 { vpnDays = 30 }
+	portLimit := atoiSafe(settings["vpn_port_limit"], 0)
+	if portLimit < 0 { portLimit = 0 }
+	expiresAt := addDaysISO("", vpnDays)
+	res, err := db.Exec(`INSERT INTO vpn_accounts (user_id, label, ppp_username, ppp_password, protocol, vpn_ip, status, created_at, expires_at, port_limit)
+		VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`, user.ID, label, pppUser, pppPassword, protocol, vpnIP, utcNowISO(), expiresAt, portLimit)
 	if err != nil { db.Close(); http.Error(w,"db",500); return }
 	accountID64, _ := res.LastInsertId(); accountID := int(accountID64)
 	db.Close()
@@ -304,6 +312,20 @@ func createPortForward(w http.ResponseWriter, r *http.Request) {
 	if balance < price { db.Close(); redirectWithMsg(w,r,"/dashboard","",fmt.Sprintf("Saldo tidak cukup (butuh %s). Silakan top-up manual terlebih dahulu.", formatIDR(price))); return }
 	acc, err := queryMap(db, "SELECT * FROM vpn_accounts WHERE id = ? AND user_id = ?", vpnAccountID, user.ID)
 	if err != nil { db.Close(); redirectWithMsg(w,r,"/dashboard","","Akun VPN tidak ditemukan."); return }
+	// enforce VPN account expiry / quota
+	if exp := strings.TrimSpace(asStr(acc["expires_at"])); exp != "" {
+		if t, e := parseUTC(exp); e == nil && time.Now().UTC().After(t) {
+			db.Close(); redirectWithMsg(w,r,"/dashboard","","Akun VPN sudah expired. Perpanjang/ buat akun baru."); return
+		}
+	}
+	limit := asInt(acc["port_limit"])
+	if limit > 0 {
+		var activePorts int
+		_ = db.QueryRow("SELECT COUNT(*) FROM port_forwards WHERE vpn_account_id = ? AND status = 'active'", vpnAccountID).Scan(&activePorts)
+		if activePorts >= limit {
+			db.Close(); redirectWithMsg(w,r,"/dashboard","",fmt.Sprintf("Batas port akun VPN tercapai (%d port aktif).", limit)); return
+		}
+	}
 	pfID, publicPort, err := createPortForwardRecord(db, settings, acc, targetPort, svcLabel, autoRenew)
 	if err != nil { db.Close(); redirectWithMsg(w,r,"/dashboard","",err.Error()); return }
 	db.Close()
@@ -512,8 +534,13 @@ func claimTrial(w http.ResponseWriter, r *http.Request) {
 		if exists == 0 { break }
 		pppUser = fmt.Sprintf("%s-%d", baseUser, i)
 	}
-	res, err := db.Exec(`INSERT INTO vpn_accounts (user_id, label, ppp_username, ppp_password, protocol, vpn_ip, status, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, 'active', ?)`, user.ID, label, pppUser, pppPassword, protocol, vpnIP, utcNowISO())
+	vpnDays := atoiSafe(settings["vpn_account_days"], 30)
+	if vpnDays <= 0 { vpnDays = 30 }
+	portLimit := atoiSafe(settings["vpn_port_limit"], 0)
+	if portLimit < 0 { portLimit = 0 }
+	expiresAt := addDaysISO("", vpnDays)
+	res, err := db.Exec(`INSERT INTO vpn_accounts (user_id, label, ppp_username, ppp_password, protocol, vpn_ip, status, created_at, expires_at, port_limit)
+		VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`, user.ID, label, pppUser, pppPassword, protocol, vpnIP, utcNowISO(), expiresAt, portLimit)
 	if err != nil { db.Close(); redirectWithMsg(w,r,"/dashboard","","Gagal membuat akun trial."); return }
 	accountID64, _ := res.LastInsertId(); accountID := int(accountID64)
 

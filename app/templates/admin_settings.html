@@ -29,6 +29,14 @@
           <label>Harga per Port / 30 Hari (Rp)</label>
           <input type="number" name="price_per_port_30d" value="{{ settings.price_per_port_30d }}" required>
         </div>
+        <div class="form-group">
+          <label>Masa Aktif Akun VPN (hari)</label>
+          <input type="number" name="vpn_account_days" value="{{ settings.vpn_account_days }}" min="1" required>
+        </div>
+        <div class="form-group">
+          <label>Batas Port per Akun VPN (0 = unlimited)</label>
+          <input type="number" name="vpn_port_limit" value="{{ settings.vpn_port_limit }}" min="0" required>
+        </div>
 
         <div class="form-group">
           <label>IPsec Secret L2TP</label>

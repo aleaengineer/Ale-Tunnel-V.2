@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Audit Log — {{ settings.brand_name }}{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:2rem; max-width:1100px;">
+  <div class="flex justify-between items-center wrap gap-2 mb-4">
+    <div>
+      <h2 style="margin:0;">Audit Log Admin</h2>
+      <div class="text-sm text-muted">Riwayat aksi admin (200 terakhir).</div>
+    </div>
+    <a href="/admin" class="btn btn-outline btn-sm">Kembali ke Admin</a>
+  </div>
+
+  {% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+  {% if err %}<div class="alert alert-error">{{ err }}</div>{% endif %}
+
+  <div class="glass card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu (UTC)</th>
+            <th>Admin</th>
+            <th>Aksi</th>
+            <th>Target</th>
+            <th>Detail</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in logs %}
+          <tr>
+            <td class="mono text-xs">{{ l.created_at }}</td>
+            <td>{{ l.admin_username }}</td>
+            <td><span class="badge badge-muted">{{ l.action }}</span></td>
+            <td class="text-xs">{{ l.target_type }}{% if l.target_id %} #{{ l.target_id }}{% endif %}</td>
+            <td class="text-xs" style="min-width:220px;">{{ l.detail }}</td>
+            <td class="mono text-xs">{{ l.ip }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-muted">Belum ada log.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

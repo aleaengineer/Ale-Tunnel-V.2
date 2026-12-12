@@ -50,6 +50,22 @@ func processExpirations() error {
 	now := time.Now().UTC()
 	nowISO := now.Format("2006-01-02 15:04:05")
 
+	// expire VPN accounts (masa aktif akun)
+	expiredAccs, _ := queryMaps(db, `SELECT id, ppp_username, user_id FROM vpn_accounts WHERE status = 'active' AND expires_at != '' AND expires_at <= ?`, nowISO)
+	for _, a := range expiredAccs {
+		accID := asInt(a["id"])
+		// expire all active ports for this account too
+		pfs, _ := queryMaps(db, `SELECT pf.*, va.vpn_ip FROM port_forwards pf JOIN vpn_accounts va ON va.id=pf.vpn_account_id WHERE pf.vpn_account_id = ? AND pf.status = 'active'`, accID)
+		for _, pf := range pfs {
+			db.Exec("UPDATE port_forwards SET status = 'expired' WHERE id = ?", asInt(pf["id"]))
+			_ = syncPortForward(settings, asInt(pf["id"]), asInt(pf["public_port"]), asStr(pf["vpn_ip"]), asInt(pf["target_port"]), asStr(pf["protocol"]), false)
+			notifyOnce(db, settings, fmt.Sprintf("pf-expired-vpnacc-%d-%d-%s", accID, asInt(pf["id"]), nowISO[:10]), fmt.Sprintf("🚫 Port dinonaktifkan karena akun VPN expired\nAkun: %s\nPort: :%d -> :%d", asStr(a["ppp_username"]), asInt(pf["public_port"]), asInt(pf["target_port"])))
+		}
+		db.Exec("UPDATE vpn_accounts SET status = 'expired' WHERE id = ?", accID)
+		_ = reconcilePppAccount(db, settings, accID)
+		notifyOnce(db, settings, fmt.Sprintf("vpnacc-expired-%d-%s", accID, nowISO[:10]), fmt.Sprintf("🚫 Akun VPN expired\nAkun: %s\nUser ID: %d", asStr(a["ppp_username"]), asInt(a["user_id"])))
+	}
+
 	// near-expiry notifications (H-3 / H-1)
 	activeRows, err := queryMaps(db, `SELECT pf.id, pf.user_id, pf.public_port, pf.target_port, pf.expires_at, pf.auto_renew,
 		u.username, va.label AS account_label
