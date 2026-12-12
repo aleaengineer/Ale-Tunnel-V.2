@@ -83,6 +83,24 @@
     }
   };
 
+  function initReveal() {
+    const els = document.querySelectorAll('.reveal');
+    if (!els.length) return;
+    if (!('IntersectionObserver' in window)) {
+      els.forEach(function(el){ el.classList.add('visible'); });
+      return;
+    }
+    const obs = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    els.forEach(function(el){ obs.observe(el); });
+  }
+
   function initBottomNavActive() {
     const path = window.location.pathname || "/";
     const items = document.querySelectorAll(".bottombar-item[href]");
@@ -102,11 +120,12 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function(){ autoHideAlerts(); initPresetFields(); initPaymentMethodFields(); initBottomNavActive(); });
+    document.addEventListener("DOMContentLoaded", function(){ autoHideAlerts(); initPresetFields(); initPaymentMethodFields(); initBottomNavActive(); initReveal(); });
   } else {
     autoHideAlerts();
     initPresetFields();
     initPaymentMethodFields();
     initBottomNavActive();
+    initReveal();
   }
 })();

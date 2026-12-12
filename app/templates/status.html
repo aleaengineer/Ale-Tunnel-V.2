@@ -1,47 +1,77 @@
 {% extends "base.html" %}
 {% block title %}Status Layanan — {{ settings.brand_name }}{% endblock %}
 {% block content %}
-<div class="container" style="padding-top:2rem; max-width:860px;">
-  <div class="mb-4">
-    <h2 style="margin:0;">Status Layanan</h2>
-    <div class="text-sm text-muted">Informasi status server VPN remote.</div>
+<div class="container" style="padding-top:2rem; max-width:940px;">
+  <div class="status-hero reveal">
+    <div>
+      <span class="badge badge-green hero-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Monitoring Layanan</span>
+      <h2 style="margin:.65rem 0 0;">Status Layanan</h2>
+      <div class="text-sm text-muted mt-1">Informasi status server VPN remote {{ settings.brand_name }}.</div>
+    </div>
+    <div class="status-pill">
+      <span class="pulse-dot {% if not status.online %}offline{% endif %}"></span>
+      {% if status.online %}Sistem beroperasi normal{% else %}Terdeteksi gangguan{% endif %}
+    </div>
   </div>
 
   <div class="grid grid-3">
-    <div class="glass card">
-      <div class="text-xs text-muted">CHR / VPN Server</div>
-      <div class="mt-2">
-        {% if status.online %}
-          <span class="badge badge-green">Operasional</span>
-        {% else %}
-          <span class="badge badge-red">Gangguan / Offline</span>
-        {% endif %}
+    <div class="glass card feature-card reveal reveal-delay-1">
+      <div class="flex items-center gap-3">
+        <div class="status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/></svg></div>
+        <div>
+          <div class="text-xs text-muted">CHR / VPN Server</div>
+          <div class="mt-1">
+            {% if status.online %}
+              <span class="badge badge-green">Operasional</span>
+            {% else %}
+              <span class="badge badge-red">Gangguan / Offline</span>
+            {% endif %}
+          </div>
+        </div>
       </div>
-      <div class="text-xs text-muted mt-2">Host: {{ settings.server_host }}</div>
+      <div class="text-xs text-muted mt-3">Host: <span class="mono">{{ settings.server_host }}</span></div>
     </div>
-    <div class="glass card">
-      <div class="text-xs text-muted">PPP Active</div>
-      <div class="stat-num mt-1">{{ status.ppp_active_count or 0 }}</div>
-      <div class="text-xs text-muted mt-2">Koneksi VPN aktif</div>
+
+    <div class="glass card feature-card reveal reveal-delay-2">
+      <div class="flex items-center gap-3">
+        <div class="status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <div>
+          <div class="text-xs text-muted">PPP Active</div>
+          <div class="stat-num mt-1" style="font-size:1.5rem;">{{ status.ppp_active_count or 0 }}</div>
+        </div>
+      </div>
+      <div class="text-xs text-muted mt-3">Koneksi VPN aktif saat ini</div>
     </div>
-    <div class="glass card">
-      <div class="text-xs text-muted">Uptime Server</div>
-      <div class="stat-num mt-1" style="font-size:1.1rem;">{{ status.uptime or '-' }}</div>
-      <div class="text-xs text-muted mt-2">Versi: {{ status.version or '-' }}</div>
+
+    <div class="glass card feature-card reveal reveal-delay-3">
+      <div class="flex items-center gap-3">
+        <div class="status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+        <div>
+          <div class="text-xs text-muted">Uptime Server</div>
+          <div class="mt-1" style="font-weight:700; font-size:1.05rem;">{{ status.uptime or '-' }}</div>
+        </div>
+      </div>
+      <div class="text-xs text-muted mt-3">Versi: <span class="mono">{{ status.version or '-' }}</span></div>
     </div>
   </div>
 
-  <div class="glass card mt-6">
-    <h3 style="margin:0 0 0.75rem;">Layanan Tersedia</h3>
+  <div class="glass card mt-6 reveal">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l9 4.5v5c0 5.25-3.85 8.74-9 10.5-5.15-1.76-9-5.25-9-10.5v-5L12 2z"/><path d="m9 12 2 2 4-5"/></svg></div>
+      <div>
+        <h3 style="margin:0;">Layanan Tersedia</h3>
+        <div class="text-xs text-muted mt-1">Port dan protokol yang disediakan.</div>
+      </div>
+    </div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Layanan</th><th>Port</th><th>Status</th></tr></thead>
         <tbody>
-          <tr><td>L2TP</td><td class="mono">{{ settings.l2tp_port }}/UDP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
-          <tr><td>IPsec IKE</td><td class="mono">500/UDP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
-          <tr><td>IPsec NAT-T</td><td class="mono">4500/UDP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
-          <tr><td>SSTP</td><td class="mono">{{ settings.sstp_port }}/TCP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
-          <tr><td>Port Forward Range</td><td class="mono">{{ settings.port_range_start }}-{{ settings.port_range_end }}</td><td><span class="badge badge-green">Tersedia</span></td></tr>
+          <tr><td><span style="display:inline-flex;align-items:center;gap:.5rem;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--primary);"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>L2TP</span></td><td class="mono">{{ settings.l2tp_port }}/UDP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
+          <tr><td><span style="display:inline-flex;align-items:center;gap:.5rem;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--primary);"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg>IPsec IKE</span></td><td class="mono">500/UDP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
+          <tr><td><span style="display:inline-flex;align-items:center;gap:.5rem;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--primary);"><path d="M12 22s8-4 8-10V7l-8-4-8 4v5c0 6 8 10 8 10z"/></svg>IPsec NAT-T</span></td><td class="mono">4500/UDP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
+          <tr><td><span style="display:inline-flex;align-items:center;gap:.5rem;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--primary);"><path d="M12 2l9 4.5v5c0 5.25-3.85 8.74-9 10.5-5.15-1.76-9-5.25-9-10.5v-5L12 2z"/></svg>SSTP</span></td><td class="mono">{{ settings.sstp_port }}/TCP</td><td><span class="badge badge-green">Tersedia</span></td></tr>
+          <tr><td><span style="display:inline-flex;align-items:center;gap:.5rem;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--primary);"><path d="M4 7h11M4 12h11M4 17h7"/><path d="M17 9l2 2-2 2"/></svg>Port Forward Range</span></td><td class="mono">{{ settings.port_range_start }}-{{ settings.port_range_end }}</td><td><span class="badge badge-green">Tersedia</span></td></tr>
         </tbody>
       </table>
     </div>
